@@ -6,7 +6,7 @@ origin: own
 
 - Idea: a flight search whose filters show why each flight left the list.
 - Rung 2, Expressive. Look: quiet.
-- Source: built in an earlier spike.
+- Source: original page.
 
 Copy its feel, not its layout: take the behavior numbers below; do not copy its layout, content or colors.
 

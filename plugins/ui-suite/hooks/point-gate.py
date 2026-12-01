@@ -5,7 +5,8 @@ Why it exists: a reply that describes parts of a page in words makes the reader 
 onto the screen. Lettered rings on the page let the reply say "A" and "B", and let the reader
 answer with a letter.
 
-While a page is open in a browser (the built-in pane, Playwright or Chrome) and in use (a
+While a page of the user's own (a local dev host, a .test host or a claude.ai artifact; a
+third-party site does not count) is open in a browser (the built-in pane, Playwright or Chrome) and in use (a
 browser tool ran in this turn or the two before it, and the last one did not close a tab), a reply or a
 question that names two or more parts of a screen (button, card, sidebar, "top left", ...) is
 held when nothing was ringed with scripts/point.js during that turn. It is held once: at Stop,
@@ -25,6 +26,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import urlparse
 
 sys.dont_write_bytecode = True  # a .pyc in hooks/ would embed the home path
 
@@ -99,10 +101,35 @@ def named_parts(text):
     return [p for p, rx in zip(PARTS, PART_RE) if rx.search(prose)]
 
 
+def is_own_url(url):
+    """True for the user's own work: a local dev host, a .test host, or a claude.ai artifact.
+    A third-party site (a store, docs, a chat) is not something to ring: words about it describe
+    a product, not parts of the user's page."""
+    host = (urlparse(url).hostname or "").lower()
+    return (host in ("localhost", "127.0.0.1", "::1", "claude.ai")
+            or host.endswith((".localhost", ".test")))
+
+
+def last_opened_url(entries):
+    """The url of the latest page-opening call that names one, or '' (a dev server by name)."""
+    for e in reversed(entries):
+        for u in reversed(lint.tool_uses(e)):
+            if PAGE_OPEN.search(str(u.get("name", ""))):
+                url = str((u.get("input") or {}).get("url", ""))
+                if url not in ("", "back", "forward"):
+                    return url
+                if url == "":
+                    return ""
+    return ""
+
+
 def page_opened(entries):
     """True while a page is beside the chat: the latest browser event in the last RECENT_TURNS
-    user turns opens or uses a page. A close, a file:// page (point.js cannot run there), or no
-    browser event in that window means no page."""
+    user turns opens or uses a page. A close, a file:// page (point.js cannot run there), a
+    third-party site, or no browser event in that window means no page."""
+    url = last_opened_url(entries)
+    if url.startswith("http") and not is_own_url(url):
+        return False
     turns = 1
     for e in reversed(entries):
         if lint.is_real_user(e):

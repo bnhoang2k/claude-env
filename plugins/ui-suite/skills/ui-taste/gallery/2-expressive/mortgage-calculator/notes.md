@@ -6,7 +6,7 @@ origin: own
 
 - Idea: a mortgage calculator whose monthly payment traces back to its inputs.
 - Rung 2, Expressive. Look: bold.
-- Source: built in an earlier spike.
+- Source: original page.
 
 Copy its feel, not its layout: take the behavior numbers below; do not copy its layout, content or colors.
 

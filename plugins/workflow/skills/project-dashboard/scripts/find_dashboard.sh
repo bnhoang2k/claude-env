@@ -1,34 +1,13 @@
 #!/bin/sh
-# Print the project's dashboard link file and exit 0, or print "no dashboard" and exit 3.
-# Order: the checkout's .claude-dashboard.json, then the same file on origin's default branch
-# (read from the local remote-tracking ref, no network), then on the local default branch.
-# It never reads a link file kept inside the git directory.
-LINK=.claude-dashboard.json
-
-top=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "no dashboard"; exit 3; }
-
-if [ -f "$top/$LINK" ]; then
-  cat "$top/$LINK"
-  exit 0
-fi
-
-default=
-if ref=$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null); then
-  default=${ref#refs/remotes/origin/}
-elif git rev-parse -q --verify refs/remotes/origin/main >/dev/null 2>&1; then
-  default=main
-elif git rev-parse -q --verify refs/remotes/origin/master >/dev/null 2>&1; then
-  default=master
-fi
-
-if [ -n "$default" ] && git show "origin/$default:$LINK" 2>/dev/null; then
-  exit 0
-fi
-
-local_default=${default:-main}
-if git show "$local_default:$LINK" 2>/dev/null; then
-  exit 0
-fi
-
-echo "no dashboard"
-exit 3
+# Find the dashboard for the work at hand. A repo can hold many dashboards, listed in the
+# committed registry .claude-dashboards.json (the older single .claude-dashboard.json still
+# counts, as one dashboard for the whole repo).
+#   exit 0  one dashboard fits the current folder (or --project / --path): prints its entry
+#   exit 3  the repo has no dashboard: prints "no dashboard"
+#   exit 4  dashboards exist, but none or several fit: prints the list; run again with --project
+#   exit 2  bad input
+# Sources, merged: the checkout, then origin's default branch (local remote-tracking ref, no
+# network), then the local default branch. It never reads a file inside the git directory.
+# The logic lives in dashboards.py (see its header).
+command -v python3 >/dev/null 2>&1 || { echo "no dashboard"; exit 3; }
+exec python3 -I "$(dirname "$0")/dashboards.py" find "$@"

@@ -6,7 +6,7 @@ layer could replace it.
 
 ## Page facts
 
-Probed 2026-11-27 in a ChatGPT project chat (second probe, read-only):
+The ChatGPT page in a project chat (as of 2026-11-27):
 
 - `data-conversation-role` (`user` or `assistant`) sits on a hidden `H4` heading, not on the
   message. The message is the largest ancestor of that heading that holds no other role
@@ -26,7 +26,7 @@ Probed 2026-11-27 in a ChatGPT project chat (second probe, read-only):
 - Long answers can appear as `data-client-defined-widget="writing_block"` blocks.
 - Projects open from the sidebar's "..." menu. A "Space" button in the sidebar is team
   onboarding, not projects.
-- Seen 2026-11-27 in a temporary chat: a long user message shows only its first ~10,000
+- A long user message shows only its first ~10,000
   characters behind "Show more", and the rest is not in the page at all (`innerText` and
   `textContent` both stop there). Turns far from the screen are taken out of the page too, so
   a read sees only the turns near the scroll position. Never size a chat from the page.
@@ -55,8 +55,9 @@ Run with `javascript_tool`. It returns the turns file shape that `ingest` reads:
     return u;
   };
   const attr = (u, n) => u.getAttribute(n) || u.querySelector(`[${n}]`)?.getAttribute(n) || null;
-  // ChatGPT renders a fenced block as `code.CodeContent-…` in plain divs; older pages used `pre`.
-  const CODE = 'pre, code[class*="CodeContent"]';
+  // ChatGPT renders a fenced block as `div[data-code-block] > div[data-code-block-source] >
+  // code[data-language]` (2026-11-30); a 2026-11-27 page used `code.CodeContent-…`, older ones `pre`.
+  const CODE = 'pre, code[class*="CodeContent"], [data-code-block] code';
   const blocksOf = (u) => {
     const all = [...u.querySelectorAll(CODE)];
     return all.filter(el => !all.some(o => o !== el && o.contains(el)));  // drop nested duplicates
@@ -85,6 +86,7 @@ Run with `javascript_tool`. It returns the turns file shape that `ingest` reads:
         || (attr(u, 'data-chatgpt-search-message-ids') || '').split(/\s+/)[0] || null,
       state: h.closest('[data-talvt-turn-state]')?.getAttribute('data-talvt-turn-state') || 'unknown',
       chars: u.innerText.length,  // for TW size; a long user turn shows only its first ~10,000
+      marked: u.innerText.includes('"protocol": "threeway/'),  // protocol text is on screen: drift guard
       blocks: blocksOf(u).map(el => ({
         lang: langOf(el, u),
         text: (el.querySelector('code') || el).innerText,
@@ -98,6 +100,13 @@ Run with `javascript_tool`. It returns the turns file shape that `ingest` reads:
 A turn whose state is not `complete` is reported as incomplete and read again next time. If
 every turn comes back `unknown`, or any `message_id` is null, the selectors have changed: stop, tell the user, and fix
 this file before trusting any read.
+
+Selector drift guard: a turn with `marked: true` and an empty `blocks` list is a failed read.
+The page shows protocol text (`"protocol": "threeway/`) that the snippet found no code block
+for, so ChatGPT changed its code-block markup again. Stop, tell the user "selector drift", and
+fix `CODE` in this file before `ingest`. Never treat that turn as one with no requests. The
+snippet also sets `marked` on a turn that quotes the protocol in plain prose; if a marked,
+block-less turn is only prose, say so to the user and go on.
 
 ## Posting
 
@@ -131,8 +140,7 @@ the page title with the state's title and set it back if ChatGPT changed it.
 ## Figure capture
 
 Take an image figure from the page source (the exact file) and a drawn figure by screenshot.
-Seen 2026-11-27 on the first live run: screenshots alone cut off 3 of 13 figures (taller than
-the visible area), and none was lost.
+Screenshots alone cut off figures taller than the visible area.
 
 1. Scroll the turn into view first. ChatGPT removes turns far from the scroll position from
    the page, figures included, and `scrollHeight` changes as you scroll, so saved scroll
@@ -169,26 +177,23 @@ with its final newline removed.
 
 ## Verified capabilities
 
-Each line: capability, date, result. The first live run adds the rest.
+Each line: capability, then what shows that it works.
 
-- Installing the project instructions as above: 2026-11-27. The 5,374-character text saved;
-  after a reload its SHA-256 matched the file's. The first try (fill and close, no keystroke)
-  saved nothing.
-- Updating the project instructions by a typed change: 2026-11-27. Put the caret after the
-  unchanged text with `setSelectionRange`, typed only the added sentence with `computer`
-  `type` (real keys, so Save appeared at once), saved. After a reload the textbox held 5,494
-  characters and its SHA-256 matched the file's. For a small change this avoids replacing the
+- Installing the project instructions as above: a 5,374-character text saves, and after a
+  reload its SHA-256 matches the file's. Fill and close with no keystroke saves nothing.
+- Updating the project instructions by a typed change: put the caret after the unchanged
+  text with `setSelectionRange`, type only the added sentence with `computer` `type` (real keys,
+  so Save appears at once), and save. After a reload the textbox's SHA-256 matches the file's.
+  For a small change this avoids replacing the
   whole text.
 
-- Reading roles, message IDs and turn state with the snippet above: 2026-11-27, read-only run
-  on a 4-message chat returned 4 messages, 4 distinct UUIDs, correct roles, all `complete`.
-  The first version (reading `[data-conversation-role]` as the message) found no content and
-  no IDs.
+- Reading roles, message IDs and turn state with the snippet above: every message comes
+  back with its own UUID, its role and its state. Reading `[data-conversation-role]` as the
+  message finds no content and no IDs.
 
 ## Known limits
 
-- How long a chat stays whole (measured 2026-11-27, one run, a temporary chat, the model the
-  account picked, "Medium" in the composer). The first message held five planted facts; then
+- How long a chat stays whole (one measurement). The first message held five planted facts; then
   40,308-character blocks of plain English words, each answered "ok"; a recall question every
   four blocks. Sizes count every character sent and received. At 643,050 ChatGPT listed all
   five and said they were in its context. At 803,806 it still listed them (they had been
@@ -201,18 +206,24 @@ Each line: capability, date, result. The first live run adds the rest.
   which hold more tokens per character, so a real chat may reach the edge sooner; text sent
   as attached files may be read by search rather than held in context (not tested).
 
-- Unverified until the live run: that `file_upload` reaches ChatGPT's file input and that
+- Not verified: that `file_upload` reaches ChatGPT's file input and that
   ChatGPT reads an attached `.md`; how intelligenceUI graphics render; whether a set title
   stays; the project instructions' upper length limit (5,374 characters saved, so the limit is
   higher; keep the text under 7,500 characters).
 
-- Fenced blocks, seen 2026-11-27 on the first live run. ChatGPT no longer renders them as
-  `pre`. The page uses `code[class*="CodeContent"]` (class `whitespace-pre! block
+- Fenced blocks, page as of 2026-11-30. An assistant's
+  `threeway` block now renders as `div[data-code-block] > div[data-code-block-source] >
+  code[data-language="threeway"]` (class `whitespace-pre! block text-size-code <hash>
+  min-w-max`); the `CodeContent` class is gone. The old selector `pre, code[class*="CodeContent"]`
+  finds 0 blocks there; `[data-code-block] code` finds them. The
+  `marked` field and the drift guard under "Reading turns" exist so the next change is caught
+  at the read, not found by a missing request.
+
+- Fenced blocks, page as of 2026-11-27. ChatGPT does not render them as `pre`. The page uses `code[class*="CodeContent"]` (class `whitespace-pre! block
   text-size-code CodeContent-…`) inside plain divs, with the language label ("threeway") as
   text in a header div above it. The snippet selects `pre, code[class*="CodeContent"]`, drops
   nested duplicates, and reads the language from the nearest ancestor's text before the code.
-  A snippet that queried only `pre` returned 0 blocks while a SESSION_HANDOFF and a
-  CLAUDE_REQUEST were on the page. A user turn renders its block as `pre > code[data-language]` with no header label, so
+  A snippet that queries only `pre` finds 0 blocks. A user turn renders its block as `pre > code[data-language]` with no header label, so
   `data-language` is read first; without it the walk took the first word of the message text
   (`[claude]`). A `language-` class is the next fallback, but none was seen.
 

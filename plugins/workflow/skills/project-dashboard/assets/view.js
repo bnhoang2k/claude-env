@@ -19,8 +19,9 @@
   const SHOWN_EVIDENCE = ['approved', 'exploratory'];
   const MEANINGFUL = ['start', 'milestone', 'needs_you', 'answered', 'blocked', 'unblocked',
     'setback', 'recovered', 'detour', 'discovery', 'reopen', 'done', 'release'];
-  const COLLECTIONS = ['meta', 'plans', 'pointers', 'direction', 'evidence', 'claims', 'events', 'checks', 'archive', 'subplans'];
+  const COLLECTIONS = ['meta', 'plans', 'pointers', 'direction', 'evidence', 'claims', 'events', 'checks', 'archive', 'subplans', 'inspiration'];
   const ARCHIVE_KINDS = ['needs_you', 'blocker', 'setback', 'discovery'];
+  const USE_STATUS = ['idea', 'trying', 'used', 'ruled_out'];
 
   function list(v) { return Array.isArray(v) ? v : []; }
   function ms(v) { if (v == null) return NaN; return typeof v === 'number' ? v : Date.parse(v); }
@@ -331,6 +332,68 @@
       versions: dirVersions,
     } : null;
 
+    // Inspiration. A source is useful only through its uses: each use ties it to a phase of
+    // the current plan and to one of the project's aspects (meta/aspects), with its own why.
+    // A source with no use in the current plan is "not linked", so it can never hide.
+    const aspectDoc = byId(input.meta, 'aspects');
+    const aspectList = objs(aspectDoc && aspectDoc.data && aspectDoc.data.items).filter(a => a.id != null)
+      .map(a => ({ id: String(a.id), name: a.name ? String(a.name) : String(a.id), known: true }));
+    const aspectById = new Map(aspectList.map(a => [a.id, a]));
+    const phaseIndex = new Map(planPhases.map((p, i) => [p.id, i]));
+    // Chunks of each phase's current sub-plan, so a use can name the exact piece of work.
+    const chunkInfo = new Map(); // phase id -> Map(chunk id -> {name, index})
+    for (const p of planPhases) {
+      const sp = currentSubplan(input.subplans, input.pointers, p.id);
+      if (sp && sp.data) chunkInfo.set(p.id, new Map(objs(sp.data.chunks).filter(c => c.id != null).map((c, i) => [c.id, { name: c.name || c.id, index: i }])));
+    }
+    const sources = list(input.inspiration).filter(d => d && d.data && typeof d.data === 'object').map(d => {
+      const x = d.data;
+      const uses = objs(x.uses).map(u => {
+        const aspect = u.aspect == null ? '' : String(u.aspect);
+        if (aspect && !aspectById.has(aspect)) {
+          const a = { id: aspect, name: aspect, known: false };
+          aspectById.set(aspect, a); aspectList.push(a);
+        }
+        const pi = phaseIndex.has(u.phase) ? phaseIndex.get(u.phase) : null;
+        const ch = pi != null && u.chunk != null && chunkInfo.has(u.phase) ? chunkInfo.get(u.phase).get(u.chunk) : null;
+        return {
+          phase: u.phase == null ? null : u.phase, phaseIndex: pi,
+          phaseName: pi == null ? null : (planPhases[pi].name || planPhases[pi].id),
+          chunk: ch ? u.chunk : null, chunkName: ch ? ch.name : null, chunkIndex: ch ? ch.index : null,
+          aspect, aspectName: aspect ? aspectById.get(aspect).name : null,
+          task: u.task || null, why: u.why ? String(u.why) : null,
+          status: USE_STATUS.includes(u.status) ? u.status : 'idea',
+        };
+      }).sort((a, b) => (a.phaseIndex == null ? 1e9 : a.phaseIndex) - (b.phaseIndex == null ? 1e9 : b.phaseIndex)
+        || (a.chunkIndex == null ? 1e9 : a.chunkIndex) - (b.chunkIndex == null ? 1e9 : b.chunkIndex));
+      return {
+        id: d.id, title: x.title ? String(x.title) : null, summary: x.summary ? String(x.summary) : null,
+        links: objs(x.links).filter(l => typeof l.url === 'string').map(l => ({ url: l.url, label: l.label ? String(l.label) : null, kind: l.kind || null })),
+        pictures: objs(x.pictures).filter(p => typeof p.asset_url === 'string').slice(0, 2).map(p => ({ asset_url: p.asset_url, caption: p.caption ? String(p.caption) : null, sha256: p.sha256 || null })),
+        writeUp: x.write_up && typeof x.write_up === 'object' ? x.write_up : null,
+        source: x.source || null, addedAt: x.added_at || null, addedBy: x.added_by || null,
+        uses, linked: uses.some(u => u.phaseIndex != null && u.aspect),
+      };
+    }).sort((a, b) => (ms(b.addedAt) || 0) - (ms(a.addedAt) || 0) || String(a.id).localeCompare(String(b.id)));
+    const countBy = key => {
+      const m = new Map();
+      for (const s of sources) for (const k of new Set(s.uses.map(key).filter(k => k != null && k !== ''))) m.set(k, (m.get(k) || 0) + 1);
+      return m;
+    };
+    const perPhase = countBy(u => u.phaseIndex == null ? null : u.phase);
+    const perAspect = countBy(u => u.aspect);
+    const perChunk = countBy(u => u.chunk == null ? null : u.phase + '/' + u.chunk);
+    const inspiration = {
+      sources,
+      phases: planPhases.map((p, i) => ({
+        id: p.id, name: p.name || p.id, index: i, count: perPhase.get(p.id) || 0,
+        chunks: Array.from((chunkInfo.get(p.id) || new Map()).entries()).sort((a, b) => a[1].index - b[1].index)
+          .map(([id, c]) => ({ id, name: c.name, count: perChunk.get(p.id + '/' + id) || 0 })),
+      })),
+      aspects: aspectList.map(a => Object.assign({}, a, { count: perAspect.get(a.id) || 0 })),
+      unlinked: sources.filter(s => !s.linked).length,
+    };
+
     // History.
     const events = [];
     for (const t of state.tasks) {
@@ -381,7 +444,7 @@
       },
       needsYou, blockers, obstacle: obstacle ? { id: obstacle.id, archive: obstacle.archive, text: obstacle.text, since: obstacle.since, affects: obstacle.affects } : null, activity: { counts, agents },
       roadmap: { phases, outside, outsideSetbacks, versions: planVersions, subplanVersions },
-      direction, history, technical,
+      direction, history, technical, inspiration,
     };
   }
 

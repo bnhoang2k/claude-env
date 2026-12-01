@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.25
+
+`workflow:project-dashboard` works for an owner with two accounts. A shared store on disk replaces the page's database when a project asks for it, and a new `shared` build publishes a page that either account with edit access can update. A Pictures tab finds pictures by name or label. A repo can hold many dashboards through a registry, and an Inspiration view files sources by plan and aspect. Updates show as one line that opens in place, with full-size pictures. `workflow:threeway` reads ChatGPT's new code-block markup and flags it when the page's structure drifts. The point gate in ui-suite holds replies only for the user's own pages. Update the workflow and ui-suite plugins to get them.
+
 ## 0.2.24
 
 `workflow:project-dashboard` keeps the owner's view short. Each finding gets at most two evidence records, a picture and a plain-English write-up; raw data, scripts and profiles are uploaded with no record and listed in the write-up's "For agents" section, so agents still find them. A finding that closes a milestone is one report. Update the workflow plugin to get it.
@@ -14,7 +18,7 @@ New skill `workflow:project-dashboard`: agents report to a project's live dashbo
 
 ## 0.2.21
 
-`workflow:threeway` keeps one problem in one ChatGPT chat across days: `start` reopens an open session with the same repo and task from any date (`--new` starts fresh, and `list` shows open sessions). It also tracks how long the chat has grown, because ChatGPT shows no context gauge: in a measured run, ChatGPT replaced the start of a chat with a summary somewhere between about 640,000 and 800,000 characters. Past 480,000 characters, `check` and `ready` recommend moving to a new chat seeded with the last handoff; the new kickoff tells ChatGPT where request numbering resumes. The ChatGPT project's instructions gain one line for that, so paste the new `chatgpt-instructions.md` into your project. Update the workflow plugin to get it.
+`workflow:threeway` keeps one problem in one ChatGPT chat across days: `start` reopens an open session with the same repo and task from any date (`--new` starts fresh, and `list` shows open sessions). It also tracks how long the chat has grown, because ChatGPT shows no context gauge: ChatGPT replaced the start of a chat with a summary somewhere between about 640,000 and 800,000 characters. Past 480,000 characters, `check` and `ready` recommend moving to a new chat seeded with the last handoff; the new kickoff tells ChatGPT where request numbering resumes. The ChatGPT project's instructions gain one line for that, so paste the new `chatgpt-instructions.md` into your project. Update the workflow plugin to get it.
 
 ## 0.2.20
 

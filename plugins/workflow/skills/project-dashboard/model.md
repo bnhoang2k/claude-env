@@ -12,6 +12,8 @@ One Artifact database per project. The dashboard page subscribes to every collec
 | `evidence/<id>` | `{id, title, asset_url, sha256, kind, status, task, phase, source, provenance, relevance, superseded_by}` | agents, setup |
 | `claims/<task>` | `{task, phase, chunk?, name, kind, gen, owner, start, counter, status, lease_until, resume_kind, gens}`; a claim created as `waiting` carries `resume_kind` (default `quick`); `chunk` names a chunk of the phase's sub-plan | agents, pinned |
 | `events/<task>-g<gen>-n<n>` | `{rid, task, phase, gen, n, writer, at, kind, text, name, milestone, evidence, setback_id, cause, blocker_id, decision, source}`, create-only | agents, in the report batch |
+| `meta/aspects` | `{items: [{id, name}]}`: the project's aspects, the kinds of work a source can serve (for example land, water, light). Short, agreed with the owner | setup; a new aspect only after the owner agrees |
+| `inspiration/<id>` | `{title, summary, links: [{label, url, kind}], pictures: [{asset_url, sha256, caption}], write_up?: {asset_url, sha256, path}, uses: [{phase, chunk?, task?, aspect, why, status}], source, added_at, added_by}`; `kind` is `video`, `code`, `post`, `live` or `page`; `status` is `idea`, `trying`, `used` or `ruled_out`; at most two pictures | agents, when the owner shares or approves a source |
 | `checks/<id>` | `{at, by, note}` | the live-refresh check only |
 | `archive/<kind>-<item id>` | `{kind, item, at, by, through?, note?}`; `kind` is `needs_you`, `blocker`, `setback` or `discovery`; hides the item from Progress, History keeps it. For a blocker or setback, `through` is `{<task>: <newest covered event doc id>}`: a newer `blocked` or `setback` report of that item (a higher slot `n` in a listed task, or any report from an unlisted task) shows it again. No `through` covers every report | the owner or an editor, from the page |
 
@@ -52,6 +54,10 @@ The page applies a second rule when it reads. It accepts an event only when the 
 
 `needs_you` with `decision.category` in `direction`, `scope`, `roadmap`, `creative` or `approval` shows in "Needs you". Any other category is routine and stays in the technical details. An owner question stays open until `answered`, `done` or `release` (or the owner archives it); later reports do not close it, and while it is open the task reads "Waiting on you", never "Free to take over". A waiting claim has no lease and any session can take it over with the owner's answer.
 
-## The link file
+## The registry
 
-`.claude-dashboard.json` at the repo root, committed: `{"schema": 1, "project": "<name>", "dashboard": "<the dashboard's Artifact link>"}`. It is not under `.claude/`, because many repos ignore that folder.
+A repo can hold many dashboards. `.claude-dashboards.json` at the repo root, committed, lists them: `{"schema": 2, "dashboards": [{project, dashboard, purpose, paths, status}]}`. `project` is a unique slug; `paths` are repo-relative folders or globs the dashboard covers (`.` is the whole repo); `status` is `active` or `archived`. It is not under `.claude/`, because many repos ignore that folder. `scripts/dashboards.py` is the only writer (`add`, `archive`) and `find_dashboard.sh` the only reader.
+
+- Which dashboard: the active entry whose path covers the task's folder most specifically. A tie, or no cover, is no answer (exit 4): the agent picks by `project` and asks the owner when unsure.
+- Merge: entries from the checkout, origin's default branch and the local default branch, with the checkout winning for the same project. So a worktree cut before a dashboard was added still finds it, and an entry leaves only by `archive`, never by deletion (a deleted line would come back from an older branch).
+- Legacy: the older single link file `.claude-dashboard.json` (`{"schema": 1, "project", "dashboard"}`) counts as one whole-repo dashboard, taken from the first source that has it. `add` folds it into the registry.

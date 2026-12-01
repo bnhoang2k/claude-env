@@ -6,7 +6,7 @@ origin: own
 
 - Idea: a chat app for friends: which conversations have unread messages.
 - Rung 2, Expressive. Look: quiet.
-- Source: built in an earlier spike.
+- Source: original page.
 
 Copy its feel, not its layout: take the behavior numbers below; do not copy its layout, content or colors.
 

@@ -6,7 +6,7 @@ origin: own
 
 - Idea: a city transit timetable: when does the next departure leave from my stop?.
 - Rung 1, Quiet. Look: quiet.
-- Source: built in an earlier spike.
+- Source: original page.
 
 Copy its feel, not its layout: take the behavior numbers below; do not copy its layout, content or colors.
 

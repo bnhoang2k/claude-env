@@ -19,14 +19,17 @@
 (function (root) {
   'use strict';
 
-  const COLLECTIONS = ['meta', 'claims', 'events', 'plans', 'pointers', 'direction', 'evidence', 'checks', 'archive', 'subplans'];
+  const COLLECTIONS = ['meta', 'claims', 'events', 'plans', 'pointers', 'direction', 'evidence', 'checks', 'archive', 'subplans', 'inspiration'];
   const LOAD_TIMEOUT_MS = 10000;
   const HOLD_MS = 10000;
   const TICK_MS = 30000;
   const AGENTS_SHOWN = 5;
   const HISTORY_PAGE = 40;
   const SINCE_SHOWN = 6;
-  const VIEWS = [['progress', 'Progress'], ['direction', 'Direction'], ['history', 'History']];
+  const VIEWS = [['progress', 'Progress'], ['inspiration', 'Inspiration'], ['direction', 'Direction'], ['history', 'History']];
+  const PICTURE_VIEW = ['pictures', 'Pictures'];
+  const PICTURES_PAGE = 60;
+  const INSPIRATION_PAGE = 20;
   const LAST_VISIT_KEY = 'project-dashboard:last-visit';
   const SETTLED = ['approved', 'confirmed'];
   const STATUS_ORDER = { working: 0, blocked: 1, setback: 1, waiting: 2, free: 3, finished: 4 };
@@ -58,8 +61,13 @@
     holdTimer: null,
     seen: new Map(),
     view: 'progress',
+    sinceOpen: new Set(),
     showAllAgents: false,
     historyCount: HISTORY_PAGE,
+    inspPhase: null,
+    inspAspect: null,
+    inspChunk: null,
+    inspCount: 20,
     prevVisit: null,
     db: null,
     canEdit: false,
@@ -72,6 +80,10 @@
     pending: false,
   };
   COLLECTIONS.forEach(c => { S.docs[c] = []; });
+  S.docs.pictures = [];
+  S.picQuery = '';
+  S.picCount = PICTURES_PAGE;
+  function views() { return S.docs.pictures.length ? VIEWS.slice(0, 1).concat([PICTURE_VIEW], VIEWS.slice(1)) : VIEWS; }
   const imgCache = new Map();
 
   // ---------- helpers ----------
@@ -123,7 +135,7 @@
     return days === 1 ? '1 day ago' : days + ' days ago';
   }
   function safeUrl(u) {
-    return typeof u === 'string' && (/^https:\/\//.test(u) || /^\/_blob\//.test(u)) ? u : null;
+    return typeof u === 'string' && (/^https:\/\//.test(u) || /^\/_blob\//.test(u) || /^files\/[A-Za-z0-9._-]+$/.test(u)) ? u : null;
   }
   function storage(fn) { try { return fn(window.localStorage); } catch (e) { return null; } }
 
@@ -141,6 +153,7 @@
   }
 
   function updateConn() {
+    if (S.mode === 'shared') return;
     if (S.mode === 'snapshot') { S.conn = 'saved'; return; }
     const both = S.arrived.claims && S.arrived.events;
     if (S.errored || S.dbMissing) { S.conn = haveData() ? 'saved' : 'disconnected'; return; }
@@ -185,6 +198,17 @@
     for (const c of COLLECTIONS) S.docs[c] = list(cols[c]);
     S.arrived.claims = S.arrived.events = true;
     S.conn = 'saved';
+  }
+
+  // The shared page: data published with the page, built from the local store that every
+  // account uses. Ages read the viewer's clock; the header says when the data was published.
+  function loadShared(payload) {
+    S.mode = 'shared';
+    S.fixedNow = ms(payload.now);
+    const cols = payload.collections || {};
+    for (const c of COLLECTIONS.concat('pictures')) S.docs[c] = list(cols[c]);
+    S.arrived.claims = S.arrived.events = true;
+    S.conn = 'live';
   }
 
   // ---------- model ----------
@@ -250,7 +274,7 @@
   // snapshot or HOLD_MS, whichever comes first, so a valid report that lands before its
   // claim update never shows as excluded, and a real exclusion never stays hidden.
   function held(items, keyOf, baseline) {
-    if (S.mode === 'snapshot') return items;
+    if (S.mode !== 'publish') return items;
     if (!(S.arrived.claims && S.arrived.events)) return [];
     const now = Date.now();
     let wait = null;
@@ -399,6 +423,8 @@
   function fitTitle(el) {
     const full = el.getAttribute('data-full') || '';
     const cap = el.closest('.ev-cap');
+    const row = el.classList.contains('since-text') ? el.closest('.since-row') : null;
+    if (row && row.classList.contains('is-open')) return;
     if (!el.clientWidth) return;
     el.textContent = full;
     let cut = false;
@@ -413,12 +439,38 @@
       cut = true;
     }
     if (cap) cap.classList.toggle('is-cut', cut);
+    // A one-sentence report too long for its line opens like a longer one, so no text is lost.
+    if (row && !row.classList.contains('has-more')) {
+      row.classList.toggle('is-cut', cut);
+      if (cut) { row.setAttribute('tabindex', '0'); row.setAttribute('role', 'button'); row.setAttribute('aria-expanded', 'false'); row.title = full; }
+      else ['tabindex', 'role', 'aria-expanded', 'title'].forEach(a => row.removeAttribute(a));
+    }
+  }
+  // Opens or closes one report in place: a full page render per click froze the page under
+  // repeated clicks.
+  function toggleSince(li, id, text, short) {
+    const open = !li.classList.contains('is-open');
+    if (open && !li.classList.contains('has-more') && !li.classList.contains('is-cut')) return;
+    if (open) S.sinceOpen.add(id); else S.sinceOpen.delete(id);
+    li.classList.toggle('is-open', open);
+    li.setAttribute('aria-expanded', String(open));
+    const p = li.querySelector('.since-text');
+    if (open) {
+      if (titleFit) titleFit.unobserve(p);
+      p.removeAttribute('data-full'); p.textContent = text; li.removeAttribute('title');
+    } else {
+      p.setAttribute('data-full', short);
+      if (li.classList.contains('has-more')) li.title = text;
+      fitTitle(p);
+      if (titleFit) titleFit.observe(p);
+    }
   }
   const titleFit = typeof ResizeObserver === 'function'
     ? new ResizeObserver(entries => entries.forEach(e => fitTitle(e.target))) : null;
   // Fit at once (closed disclosures still lay out their text), then on every width change.
   function fitTitles(app) {
-    const titles = app.querySelectorAll('.ev-title');
+    // Picture captions, the one-line reports in the since list and the filter names share this fitter.
+    const titles = app.querySelectorAll('.ev-title, .since-title, .since-row:not(.is-open) .since-text, .filter-name');
     titles.forEach(fitTitle);
     if (!titleFit) return;
     titleFit.disconnect();
@@ -473,27 +525,67 @@
   }
 
   // ---------- pieces ----------
-  function evidenceFigure(r, seenSrc) {
-    const src = safeUrl(r.asset_url);
-    let frame;
-    if (src) {
-      const n = (seenSrc.get(src) || 0) + 1;
-      seenSrc.set(src, n);
-      const key = src + '#' + n;
-      let img = imgCache.get(key);
-      if (!img) {
-        img = h('img', { src, decoding: 'async' });
-        // A picture that cannot load shows the empty frame, never its alt text spilling out.
-        img.addEventListener('error', () => img.classList.add('is-broken'));
-        imgCache.set(key, img);
-      }
-      img.alt = r.title || '';
-      const fallback = pictureIcon();
-      fallback.classList.add('ev-fallback');
-      frame = h('div', { class: 'ev-frame' }, img, fallback);
-    } else {
-      frame = h('div', { class: 'ev-frame ev-empty', 'aria-hidden': 'true' }, pictureIcon());
+  // A picture frame that opens full size on click. Image elements are reused across renders
+  // (keyed by source and its nth use on the page), so a picture never reloads.
+  function zoomFrame(rawSrc, title, idKey, seenSrc) {
+    const src = safeUrl(rawSrc);
+    if (!src) return h('div', { class: 'ev-frame ev-empty', 'aria-hidden': 'true' }, pictureIcon());
+    const n = (seenSrc.get(src) || 0) + 1;
+    seenSrc.set(src, n);
+    const key = src + '#' + n;
+    let img = imgCache.get(key);
+    if (!img) {
+      img = h('img', { decoding: 'async' });
+      if (/^files\//.test(src)) lazyPicture(img, src); else img.src = src;
+      // A picture that cannot load shows the empty frame, never its alt text spilling out.
+      img.addEventListener('error', () => img.classList.add('is-broken'));
+      imgCache.set(key, img);
     }
+    img.alt = title || '';
+    const fallback = pictureIcon();
+    fallback.classList.add('ev-fallback');
+    const tipId = 'ev-tip-' + String(idKey).replace(/[^A-Za-z0-9_-]/g, '_') + '-' + n;
+    return h('div', {
+      class: 'ev-frame ev-zoomable', role: 'button', tabindex: '0', 'aria-label': 'Full size', 'aria-describedby': tipId,
+      onclick: () => openZoom(img, title),
+      onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openZoom(img, title); } },
+    }, img, fallback, h('span', { class: 'ev-tip', role: 'tooltip', id: tipId, text: 'Full size' }));
+  }
+
+  // A picture of the shared page sits in a pack; its pack loads when the picture comes near.
+  const packLoads = new Map();
+  function loadPack(src) {
+    const key = (/([0-9a-f])\.[a-z]+$/.exec(src) || [])[1];
+    const file = ((root.__DASHBOARD_DATA || {}).packs || {})[key];
+    if (!file) return Promise.reject(new Error('no pack'));
+    if (!packLoads.has(file)) {
+      packLoads.set(file, new Promise((ok, no) => {
+        const el = h('script', { src: file });
+        el.onload = ok;
+        el.onerror = no;
+        document.head.append(el);
+      }));
+    }
+    return packLoads.get(file);
+  }
+  const near = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    near.unobserve(e.target);
+    showPicture(e.target, e.target._packed);
+  }), { rootMargin: '400px' }) : null;
+  function showPicture(img, src) {
+    loadPack(src).then(() => {
+      const uri = (root.__DASHBOARD_PICS || {})[src];
+      if (uri) img.src = uri; else img.classList.add('is-broken');
+    }, () => img.classList.add('is-broken'));
+  }
+  function lazyPicture(img, src) {
+    img._packed = src;
+    if (near) near.observe(img); else showPicture(img, src);
+  }
+
+  function evidenceFigure(r, seenSrc) {
+    const frame = zoomFrame(r.asset_url, r.title, r.id, seenSrc);
     // The caption is the title only, on one line; the whole title and the provenance wait in
     // the details card. A raw id never stands in for a missing title.
     const title = r.title ? String(r.title) : (!r.kind || r.kind === 'image' ? 'Untitled picture' : 'Untitled file');
@@ -507,6 +599,26 @@
           h('span', { class: 'ev-title', 'data-full': title, text: title }),
           infoControl('ev:' + r.id + ':' + seq, provenanceRows(r), title)),
         status ? h('span', { class: 'ev-status', text: status }) : null));
+  }
+  // One shared full-size view for every picture: the browser's own modal dialog, so Escape,
+  // focus and the backdrop come for free. It lives outside #app, so a re-render keeps it open.
+  let zoom = null;
+  function openZoom(img, title) {
+    if (img.classList.contains('is-broken') || !img.currentSrc && !img.src) return;
+    if (!zoom) {
+      const pic = h('img', { class: 'zoom-img', alt: '' });
+      const cap = h('p', { class: 'zoom-cap' });
+      zoom = h('dialog', { class: 'zoom', 'aria-label': 'Picture, full size' }, pic, cap);
+      // Any click closes it: on the picture, the caption or the backdrop.
+      zoom.addEventListener('click', () => zoom.close());
+      document.body.append(zoom);
+      zoom._pic = pic; zoom._cap = cap;
+    }
+    zoom._pic.src = img.currentSrc || img.src;
+    zoom._pic.alt = title || '';
+    zoom._cap.textContent = title || '';
+    zoom._cap.hidden = !title;
+    if (!zoom.open) zoom.showModal();
   }
   const EVIDENCE_STATUS = { exploratory: 'Exploratory', rejected: 'Rejected', superseded: 'Replaced', withdrawn: 'Withdrawn' };
 
@@ -647,6 +759,7 @@
     const head = (tag, state) => [
       h('span', { class: 'mark', 'aria-hidden': 'true' }),
       h(tag, { class: 'chunk-name', text: title }),
+      phaseSourcesLink(p, ctx, c),
       h('span', { class: 'state', text: state })];
     if (c.status === 'current') {
       return h('li', { class: 'chunk is-current', 'data-chunk': c.id },
@@ -683,6 +796,7 @@
           h('summary', null,
             h('span', { class: 'mark', 'aria-hidden': 'true' }),
             h('span', { class: 'phase-name', text: title }),
+            phaseSourcesLink(p, ctx),
             h('span', { class: 'state', text: 'Done' })),
           h('div', { class: 'phase-body' },
             p.outcome ? h('p', { class: 'outcome', text: p.outcome }) : null,
@@ -697,6 +811,7 @@
         h('div', { class: 'phase-head' },
           h('span', { class: 'mark', 'aria-hidden': 'true' }),
           h('h3', { class: 'phase-name', text: title }),
+          phaseSourcesLink(p, ctx),
           h('span', { class: 'state', text: p.subplan ? chunkLabel(p) : 'Now' })),
         h('div', { class: 'phase-body' },
           p.outcome ? h('p', { class: 'outcome', text: p.outcome }) : null,
@@ -716,12 +831,14 @@
         h('div', { class: 'phase-head' },
           h('span', { class: 'mark', 'aria-hidden': 'true' }),
           h('span', { class: 'phase-name', text: title }),
+          phaseSourcesLink(p, ctx),
           h('span', { class: 'state', text: 'Not started' })));
     }
     return h('li', { class: 'phase is-planned has-work', 'data-phase': p.id },
       h('div', { class: 'phase-head' },
         h('span', { class: 'mark', 'aria-hidden': 'true' }),
         h('span', { class: 'phase-name', text: title }),
+        phaseSourcesLink(p, ctx),
         h('span', { class: 'state', text: 'Parallel work' })),
       h('div', { class: 'phase-body' },
         evidenceGrid(pev, ctx.seenSrc),
@@ -815,15 +932,60 @@
     return (KIND_LABEL[e.kind] || 'Report') + ': ' + (e.taskName || e.task);
   }
 
+  // The first sentence of a report: the since list shows it on one line, the whole text on click.
+  // A period after a common abbreviation (e.g., i.e., Dr.) does not end the sentence.
+  const NOT_AN_END = /(?:^|[\s(])(?:e\.g|i\.e|etc|vs|cf|approx|incl|Dr|Mr|Mrs|Ms|St|No)\.$/i;
+  function firstSentence(t) {
+    const s = String(t).trim();
+    const end = /[.!?](?=\s|$)/g;
+    for (let m; (m = end.exec(s));) {
+      const head = s.slice(0, m.index + 1);
+      if (!NOT_AN_END.test(head)) return head;
+    }
+    return s;
+  }
+
+  // One line per report, grouped under its task name, so the name is not repeated on every row.
+  // A question is left out: Needs you already shows an open one, and its answer row says what
+  // was decided.
   function sinceCard(v, ctx) {
-    const live = S.mode === 'publish' && S.prevVisit != null;
-    const items = v.history.filter(e => !e.archived && (!live || ms(e.at) > S.prevVisit)).slice(0, SINCE_SHOWN);
+    const live = S.mode !== 'snapshot' && S.prevVisit != null;
+    const items = v.history.filter(e => !e.archived && e.kind !== 'needs_you' && (!live || ms(e.at) > S.prevVisit)).slice(0, SINCE_SHOWN);
+    const groups = [], byKey = new Map();
+    for (const e of items) {
+      const key = e.type === 'event' ? 'task:' + e.task : 'revision';
+      let g = byKey.get(key);
+      if (!g) { g = { key, name: e.type === 'event' ? (e.taskName || e.task) : 'Plan changes', rows: [] }; byKey.set(key, g); groups.push(g); }
+      g.rows.push(e);
+    }
+    const row = (e) => {
+      const full = e.text || e.reason || '';
+      const text = full && full !== ctx.obstacleText ? String(full).trim() : '';
+      const label = e.type === 'event' ? (KIND_LABEL[e.kind] || 'Report') : historyTitle(e, ctx);
+      const id = e.type === 'event' ? 'ev:' + e.id : e.type + ':' + (e.phase || '') + ':' + e.version;
+      const short = text ? firstSentence(text) : '';
+      const more = text && short !== text;
+      // A cut one-sentence report stays open across renders too: fitTitle makes it openable.
+      const open = !!text && S.sinceOpen.has(id);
+      const canOpen = more || open;
+      const li = h('li', {
+        class: 'since-row' + (more ? ' has-more' : '') + (open ? ' is-open' : ''), 'data-since': id,
+        tabindex: canOpen ? '0' : null, role: canOpen ? 'button' : null, 'aria-expanded': canOpen ? String(open) : null,
+        title: more && !open ? text : null,
+        onclick: text ? () => toggleSince(li, id, text, short) : null,
+        onkeydown: text ? (ev) => {
+          if ((ev.key === 'Enter' || ev.key === ' ') && li.getAttribute('role') === 'button') { ev.preventDefault(); toggleSince(li, id, text, short); }
+        } : null,
+      },
+        text ? h('p', { class: 'since-text', 'data-full': open ? null : short, text: open ? text : short }) : null,
+        h('p', { class: 'meta', text: label + ' · ' + ago(e.at, ctx.now) }));
+      return li;
+    };
     return h('section', { class: 'card since', 'data-area': 'since', 'aria-label': live ? 'Since your last visit' : 'Recent changes' },
       h('p', { class: 'card-title', text: live ? 'Since your last visit' : 'Recent changes' }),
-      items.length ? h('ul', { class: 'since-list' }, items.map(e => h('li', null,
-        h('p', { class: 'since-title', text: historyTitle(e, ctx) }),
-        (e.text || e.reason) && (e.text || e.reason) !== ctx.obstacleText ? h('p', { class: 'since-text', text: e.text || e.reason }) : null,
-        h('p', { class: 'meta', text: ago(e.at, ctx.now) }))))
+      groups.length ? h('ul', { class: 'since-list' }, groups.map(g => h('li', { class: 'since-group', 'data-since-group': g.key },
+        h('p', { class: 'since-title', 'data-full': g.name, text: g.name }),
+        h('ul', { class: 'since-rows' }, g.rows.map(row)))))
         : h('p', { class: 'empty', text: live ? 'Nothing new since your last visit' : 'No changes yet' }));
   }
 
@@ -950,7 +1112,194 @@
       }) : null);
   }
 
+  // ---------- inspiration ----------
+  // Sources are shown through their uses: a filter by plan phase and by aspect narrows the
+  // list to the sources that serve that part of the work. A source with no use in the
+  // current plan is listed first and says so, so nothing sits unfiled.
+  const USE_STATUS_LABEL = { idea: 'Idea', trying: 'Trying it', used: 'Used', ruled_out: 'Ruled out' };
+  const LINK_KIND_LABEL = { video: 'Video', code: 'Code', post: 'Post', live: 'Live', page: 'Page', doc: 'Write-up' };
+
+  function filtering() { return S.inspPhase != null || S.inspAspect != null; }
+
+  function useMatches(u) {
+    return (S.inspPhase == null || u.phase === S.inspPhase) && (S.inspChunk == null || u.chunk === S.inspChunk)
+      && (S.inspAspect == null || u.aspect === S.inspAspect);
+  }
+
+  // kind 'phase': items may carry chunks; a chunk row narrows to that piece of the phase.
+  function filterList(kind, title, items, total) {
+    const sel = kind === 'phase' ? S.inspPhase : S.inspAspect;
+    const pick = (id, chunk) => () => {
+      if (kind === 'phase') { S.inspPhase = id; S.inspChunk = chunk == null ? null : chunk; } else S.inspAspect = id;
+      S.inspCount = INSPIRATION_PAGE;
+      render();
+    };
+    const row = (id, chunk, label, count, dim) => {
+      const on = kind === 'phase' ? sel === id && S.inspChunk === (chunk == null ? null : chunk) : sel === id;
+      return h('li', null, h('button', {
+        type: 'button', class: 'filter' + (on ? ' is-on' : '') + (dim ? ' is-dim' : ''),
+        'aria-pressed': on ? 'true' : 'false', 'data-key': 'insp-' + kind + ':' + (id == null ? '*' : id) + (chunk != null ? '/' + chunk : ''),
+        'data-filter': kind, title: label, onclick: pick(id, chunk),
+      }, h('span', { class: 'filter-name', 'data-full': label, text: label }), h('span', { class: 'filter-count', text: String(count) })));
+    };
+    // A phase's chunks with sources sit in their own list inside the phase row.
+    const phaseRow = x => {
+      const li = row(x.id, null, x.name, x.count, !x.count);
+      const kids = list(x.chunks).filter(c => c.count);
+      if (kids.length) li.append(h('ul', { class: 'filter-sub' }, kids.map(c => row(x.id, c.id, c.name, c.count, false))));
+      return li;
+    };
+    return h('div', { class: 'filter-group' },
+      h('p', { class: 'label', text: title }),
+      h('ul', { class: 'filter-list', 'data-filters': kind },
+        row(null, null, 'All', total, false),
+        items.map(phaseRow)));
+  }
+
+  function useRow(s, u, i) {
+    const plan = u.phaseIndex == null ? 'Outside the current plan'
+      : 'Phase ' + (u.phaseIndex + 1) + ', ' + (u.chunkName || u.phaseName);
+    const where = [plan, u.aspectName || 'No aspect'].join(' · ');
+    return h('li', { class: 'use is-' + u.status, 'data-use': s.id + ':' + i },
+      h('div', { class: 'use-main' },
+        h('p', { class: 'meta', text: where }),
+        u.why ? h('p', { class: 'use-why', text: u.why }) : null),
+      h('span', { class: 'state', text: USE_STATUS_LABEL[u.status] }));
+  }
+
+  function sourceItem(s, ctx) {
+    const title = s.title || 'Untitled source';
+    const filtered = S.inspPhase != null || S.inspAspect != null;
+    const shown = filtered ? s.uses.filter(useMatches) : s.uses;
+    const others = filtered ? s.uses.filter(u => !useMatches(u)) : [];
+    const pics = s.pictures.length ? s.pictures : [{ asset_url: null }];
+    const links = s.links.map(l => {
+      const href = safeUrl(l.url);
+      const label = l.label || LINK_KIND_LABEL[l.kind] || 'Link';
+      return href ? h('a', { class: 'src-link', href, target: '_blank', rel: 'noopener noreferrer', text: label }) : null;
+    }).filter(Boolean);
+    const wu = s.writeUp && safeUrl(s.writeUp.asset_url);
+    if (wu) links.push(h('a', { class: 'src-link', href: wu, target: '_blank', rel: 'noopener', text: 'Write-up' }));
+    const info = infoControl('src:' + s.id, provenanceRows(s, [
+      ['Added', s.addedAt ? when(s.addedAt) : null], ['Added by', s.addedBy],
+      ['Write-up file', s.writeUp && s.writeUp.path],
+    ]), title);
+    return h('li', { class: 'source' + (s.linked ? '' : ' is-unlinked'), 'data-source': s.id },
+      h('div', { class: 'src-pics' }, pics.map(p => zoomFrame(p.asset_url, p.caption || title, 'src-' + s.id, ctx.seenSrc))),
+      h('div', { class: 'src-body' },
+        h('div', { class: 'src-head' },
+          h('h3', { class: 'src-title', text: title }),
+          info),
+        links.length ? h('p', { class: 'src-links' }, links) : null,
+        s.summary ? h('p', { class: 'src-summary', text: s.summary }) : null,
+        s.linked ? null : h('p', { class: 'src-warn', text: 'Not linked to a phase of the current plan' }),
+        shown.length ? h('ul', { class: 'uses' }, shown.map((u, i) => useRow(s, u, s.uses.indexOf(u)))) : null,
+        others.length ? h('details', { class: 'other-uses', 'data-key': 'other-uses:' + s.id },
+          h('summary', { class: 'meta', text: plural(others.length, 'other use', 'other uses') }),
+          h('ul', { class: 'uses' }, others.map(u => useRow(s, u, s.uses.indexOf(u))))) : null));
+  }
+
+  function inspirationView(v, ctx) {
+    const ins = v.inspiration;
+    const total = ins.sources.length;
+    const matching = ins.sources.filter(s => !filtering() || s.uses.some(useMatches));
+    // Unlinked sources lead the unfiltered list; a filter shows only what it names.
+    const ordered = !filtering()
+      ? matching.filter(s => !s.linked).concat(matching.filter(s => s.linked)) : matching;
+    const shown = ordered.slice(0, S.inspCount);
+    const ph = S.inspPhase != null ? ins.phases.find(p => p.id === S.inspPhase) : null;
+    const ch = ph && S.inspChunk != null ? list(ph.chunks).find(c => c.id === S.inspChunk) : null;
+    const phaseName = ch ? ch.name : ph ? ph.name : null;
+    const aspectName = S.inspAspect != null ? (ins.aspects.find(a => a.id === S.inspAspect) || {}).name : null;
+    const scope = [phaseName, aspectName].filter(Boolean).join(' · ');
+    const main = h('section', { class: 'card inspiration', 'data-area': 'inspiration', 'aria-label': 'Inspiration' },
+      h('div', { class: 'insp-head' },
+        h('p', { class: 'card-title', text: 'Inspiration' }),
+        h('p', { class: 'meta', 'data-insp-scope': '', text: total ? (scope ? plural(matching.length, 'source', 'sources') + ' for ' + scope : plural(total, 'source', 'sources')) : '' })),
+      !total ? h('p', { class: 'empty', text: 'No sources recorded yet' })
+        : !matching.length ? h('p', { class: 'empty', text: 'No source serves this yet' })
+          : h('ol', { class: 'sources' }, shown.map(s => sourceItem(s, ctx))),
+      ordered.length > shown.length ? h('button', {
+        type: 'button', class: 'more', 'data-key': 'insp-more',
+        text: 'Show ' + Math.min(INSPIRATION_PAGE, ordered.length - shown.length) + ' more',
+        onclick: () => { S.inspCount += INSPIRATION_PAGE; render(); },
+      }) : null);
+    const rail = h('aside', { class: 'card insp-filters', 'aria-label': 'Filter sources' },
+      filterList('phase', 'Plan', ins.phases.map(p => ({ id: p.id, name: (p.index + 1) + '. ' + p.name, count: p.count, chunks: p.chunks })), total),
+      ins.aspects.length ? filterList('aspect', 'Aspect', ins.aspects, total) : null);
+    return h('div', { class: 'insp-grid' }, rail, main);
+  }
+
+  // ---------- pictures ----------
+  // Every labelled picture, found by label or by plain words. A label used in several sessions
+  // shows every match, each with its session. The box is one element kept across renders, so
+  // typing never loses focus; typing replaces only the results.
+  const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function matchPictures(docs, query) {
+    const words = norm(query).split(' ').filter(Boolean);
+    const label = /^(ev|vis) ?0*(\d{1,3})$/.exec(norm(query));
+    const want = label ? label[1] + ' ' + label[2].padStart(3, '0') : null;
+    return docs.filter(d => {
+      const p = (d && d.data) || {};
+      if (want) return norm(p.label) === want;
+      const hay = norm([p.label, p.name, p.words, p.session].join(' '));
+      return words.every(w => hay.includes(w));
+    });
+  }
+  let picBox = null, picResults = null;
+  function drawPictures(seenSrc) {
+    const all = matchPictures(S.docs.pictures, S.picQuery);
+    const shown = all.slice(0, S.picCount);
+    picResults.replaceChildren(
+      h('p', { class: 'meta', role: 'status', 'data-pic-count': all.length, text: plural(all.length, 'picture', 'pictures') }),
+      all.length ? h('div', { class: 'pic-grid' }, shown.map(d => {
+        const p = d.data;
+        const title = [p.label, p.name].filter(Boolean).join(' · ') || 'Untitled picture';
+        return h('figure', { class: 'ev', 'data-picture': d.id },
+          zoomFrame(p.asset_url, title, 'pic-' + d.id, seenSrc),
+          h('figcaption', null, h('p', { class: 'pic-label', text: p.label || '' }),
+            p.name ? h('p', { class: 'pic-name', title: p.name, text: p.name.length > 80 ? p.name.slice(0, 79).trimEnd() + '\u2026' : p.name }) : null,
+            p.session ? h('p', { class: 'meta pic-session', text: p.session }) : null));
+      })) : h('p', { class: 'empty', text: 'No picture matches' }),
+      all.length > shown.length ? h('button', {
+        type: 'button', class: 'more', 'data-key': 'pic-more', text: 'Show ' + Math.min(PICTURES_PAGE, all.length - shown.length) + ' more',
+        onclick: () => { S.picCount += PICTURES_PAGE; drawPictures(new Map()); },
+      }) : '');
+  }
+  function picturesView(ctx) {
+    if (!picBox) {
+      picBox = h('input', { type: 'search', class: 'pic-search', 'aria-label': 'Find a picture', placeholder: 'Search', autocomplete: 'off', spellcheck: 'false', 'data-key': 'pic-search' });
+      picBox.addEventListener('input', () => { S.picQuery = picBox.value; S.picCount = PICTURES_PAGE; drawPictures(new Map()); });
+    }
+    picResults = h('div', { class: 'pic-results' });
+    drawPictures(ctx.seenSrc);
+    return h('section', { class: 'card pictures', 'aria-label': 'Pictures' }, picBox, picResults);
+  }
+
+  // Opens the Inspiration view narrowed to one phase (from a phase row on Progress).
+  function showInspirationFor(phaseId, chunkId) {
+    S.inspPhase = phaseId;
+    S.inspChunk = chunkId == null ? null : chunkId;
+    S.inspAspect = null;
+    S.inspCount = INSPIRATION_PAGE;
+    setView('inspiration', true);
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  function phaseSourcesLink(p, ctx, chunk) {
+    const key = chunk ? p.id + '/' + chunk.id : p.id;
+    const n = ctx.sourcesByPhase.get(key) || 0;
+    if (!n) return null;
+    return h('button', {
+      type: 'button', class: 'ev-link src-count', 'data-key': 'phase-sources:' + key, 'data-phase-sources': key,
+      text: plural(n, 'source', 'sources'),
+      onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); showInspirationFor(p.id, chunk ? chunk.id : null); },
+    });
+  }
+
   function connLabel(ctx) {
+    if (S.mode === 'shared') return 'Updated ' + when(S.fixedNow);
     if (S.mode === 'snapshot') return 'Saved copy from ' + when(S.fixedNow);
     if (S.conn === 'loading') return 'Loading';
     if (S.conn === 'live') return 'Connected';
@@ -977,7 +1326,7 @@
                 row('Last check', check ? [check.note || 'Check recorded', when(check.at)].filter(Boolean).join(', ') : 'No check recorded', { 'data-check': '' }),
                 row('Plan version', v.header.planVersion != null ? String(v.header.planVersion) : 'none')))),
           h('p', { id: 'report-age', class: 'report-age', text: reportAge }))),
-      h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' }, VIEWS.map(([id, label]) => h('button', {
+      h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Views' }, views().map(([id, label]) => h('button', {
         type: 'button', role: 'tab', id: 'tab-' + id, 'data-key': 'tab:' + id, 'aria-controls': 'view-' + id,
         'aria-selected': S.view === id ? 'true' : 'false', class: 'tab', text: label,
         onclick: () => setView(id, true),
@@ -1023,6 +1372,7 @@
       obstacleText: v.obstacle && v.obstacle.text ? v.obstacle.text : null,
       taskName: id => (tasks.get(id) && tasks.get(id).name) || id,
       phaseName: id => { const i = phaseIdx.get(id); return i == null ? (id ? 'Outside the current plan' : null) : v.roadmap.phases[i].name; },
+      sourcesByPhase: new Map(v.inspiration.phases.flatMap(p => [[p.id, p.count]].concat(list(p.chunks).map(c => [p.id + '/' + c.id, c.count])))),
       phaseLabel: id => { const i = phaseIdx.get(id); return i == null ? 'Outside the current plan' : 'Phase ' + (i + 1) + ', ' + v.roadmap.phases[i].name; },
     };
     if (v.header.project) document.title = v.header.project;
@@ -1040,6 +1390,8 @@
       header(v, st, ctx),
       h('main', { class: 'views' },
         h('section', { id: 'view-progress', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-progress', hidden: S.view !== 'progress' }, progressView(v, st, ctx)),
+        S.docs.pictures.length ? h('section', { id: 'view-pictures', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-pictures', hidden: S.view !== 'pictures' }, picturesView(ctx)) : null,
+        h('section', { id: 'view-inspiration', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-inspiration', hidden: S.view !== 'inspiration' }, inspirationView(v, ctx)),
         h('section', { id: 'view-direction', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-direction', hidden: S.view !== 'direction' }, directionView(v, ctx)),
         h('section', { id: 'view-history', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-history', hidden: S.view !== 'history' }, historyView(v, ctx))));
     frag.querySelectorAll('details[data-key]').forEach(d => {
@@ -1063,12 +1415,12 @@
   }
 
   function setView(id, push) {
-    if (!VIEWS.some(([v]) => v === id)) id = 'progress';
+    if (!views().some(([v]) => v === id)) id = 'progress';
     S.view = id;
     if (push) { try { if (location.hash !== '#' + id) location.hash = id; } catch (e) { /* frame may refuse */ } }
     const app = document.getElementById('app');
     if (!app) return;
-    for (const [v] of VIEWS) {
+    for (const [v] of views()) {
       const panel = document.getElementById('view-' + v);
       const tab = document.getElementById('tab-' + v);
       if (panel) panel.hidden = v !== id;
@@ -1080,12 +1432,19 @@
   function boot() {
     document.documentElement.setAttribute('data-rung', '1');
     document.documentElement.setAttribute('data-look', 'quiet');
+    if (root.__DASHBOARD_DATA) loadShared(root.__DASHBOARD_DATA);
     const hash = (location.hash || '').replace(/^#/, '');
-    if (VIEWS.some(([v]) => v === hash)) S.view = hash;
+    if (views().some(([v]) => v === hash)) S.view = hash;
     window.addEventListener('hashchange', () => setView((location.hash || '').replace(/^#/, ''), false));
 
     const appEl = document.getElementById('app');
     if (appEl) wireInfo(appEl);
+    if (S.mode === 'shared') {
+      const seen = storage(ls => ls.getItem(LAST_VISIT_KEY));
+      if (seen != null && !isNaN(Number(seen))) S.prevVisit = Number(seen);
+      render();
+      return;
+    }
     const dataEl = document.getElementById('dashboard-data');
     if (dataEl) { loadSnapshot(dataEl); render(); return; }
 
@@ -1115,7 +1474,7 @@
     }, () => {});
   }
 
-  root.DashboardRender = { boot };
+  root.DashboardRender = { boot, matchPictures };
   if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
