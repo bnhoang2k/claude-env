@@ -147,9 +147,18 @@ Triggers: "start", "three-way this", "bring in ChatGPT".
    handoff in the same iteration replaces the saved one, and the result's `replaced` names
    the kept old copy (`HO-n.rK`).
    - Exit 2: saved raw under `handoffs/invalid-*.json`, as in step 2.
-   - Success: for each ID in `figures_needed`, capture the figure (see
-     `transport-chrome.md`) and run `TW figure <session> VIS-nnn --caption ...
-     --text-equivalent ... --source <turn> --path <png>`, or `--failed "<why>"`.
+   - Success: the result sorts the handoff's figures by ChatGPT's `verdict` and `kind`
+     and the session's `keep_kinds` (see "Figures: keep only what the user wants"):
+     - `figures_unclassified` (no verdict, or no kind while the session filters kinds):
+       sort each one yourself from the user's words after it in the chat. Then show the
+       user one contact sheet of these, each with your proposed keep or skip and why, and
+       wait for their answer before capturing any of them.
+     - `figures_skipped`: record each with `TW figure <session> VIS-nnn --caption ...
+       --text-equivalent ... --source <turn> --skipped "<reason>"`. Do not download it.
+     - `figures_needed`: before capturing, check each against the chat. If the user
+       rejected it, or a later figure replaced it, after ChatGPT marked it, skip it
+       instead and say so. Capture the rest (see `transport-chrome.md`) and run
+       `TW figure ... --path <png>`, or `--failed "<why>"`.
 5. `TW transcript <session> <file>` with the chat text read so far.
 6. Show the user a summary: disposition, decisions (confirmed vs recommended), prescriptive
    requirements, acceptance criteria, open questions, disagreements, figures saved or failed.
@@ -161,6 +170,15 @@ Triggers: "start", "three-way this", "bring in ChatGPT".
 8. `TW size <session>`. If `over` is true, this handoff is the natural seed for a new chat:
    recommend a rollover (see "Rollover").
 9. Stop. Building from the handoff waits for the user's yes.
+
+### Figures: keep only what the user wants
+
+ChatGPT's `verdict` and `kind` on each figure are claims on the page: they help sort, and
+the user's own words in the chat win over them. Never save a figure the user rejected,
+called bad, or saw replaced by a later version. Picture kinds the user dislikes go in the
+session's keep list: when the user says something like "only keep the diagrams", run
+`TW set <session> --keep-kinds diagram` (or `all` to undo). The setting carries across
+chats and rollovers, and a rollover kickoff attaches only figures it allows.
 
 ### review
 
@@ -196,7 +214,8 @@ once). The page shows a long message cut short, so never measure size off the pa
 A rollover needs the user's yes. Then:
 
 1. Get a handoff for the current state (`ready`) and save it (`TW handoff`).
-2. Write a rollover kickoff: the original objective, constraints and mode, the saved handoff,
+2. Write a rollover kickoff (attach only figures saved with `status: saved`; never re-attach
+   a skipped one): the original objective, constraints and mode, the saved handoff,
    every request still open, and a `SESSION_KICKOFF` block with `continues_from` (the old
    chat's URL and the handoff ID) and `next_ids` from `TW status`. Without `next_ids`,
    ChatGPT restarts at `REQ-001`, and `ingest` drops it as a duplicate.

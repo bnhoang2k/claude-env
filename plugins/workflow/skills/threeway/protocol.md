@@ -88,7 +88,10 @@ A section is a string or a list.
 9. `prescriptive_requirements`: follow exactly.
 10. `implementation_freedom`: Claude's call.
 11. `acceptance_criteria`: observable.
-12. `visual_references`: figure IDs with descriptions.
+12. `visual_references`: one object per figure: `id`, `description`, `verdict`
+    (`approved`, `current`, `superseded`, `rejected`) and `kind` (`diagram`, `generated`,
+    `web_photo`, `user_upload`, `render`). Claude captures only `approved` and `current`
+    figures of the kinds the session keeps.
 13. `open_questions`
 14. `disagreements`
 15. `validation_plan`
@@ -135,5 +138,5 @@ A rollover kickoff, in a new chat that continues the one above after `HO-2`:
 ```
 
 ```threeway
-{"protocol": "threeway/1.0", "type": "SESSION_HANDOFF", "session_id": "my-app--window-light-2026-11-27", "message_id": "HO-1", "handoff_id": "HO-1", "iteration": 1, "disposition": "implementation_ready", "objective": "Make the window light read as real sunlight.", "current_state": "A flat shadow grid with one blur width.", "diagnosis": ["The shadow is not projected from the frame.", "The penumbra does not widen with distance."], "evidence_and_reasoning": ["RES-001: blur is one fixed value."], "decisions": [{"text": "Project the shadow from the frame.", "status": "confirmed", "confirmed_by_user": true, "source": "user turn after RES-001"}, {"text": "Warm the light slightly.", "status": "recommended", "confirmed_by_user": false, "source": "REQ-001 discussion"}], "rejected_approaches": ["A darker grid: still reads flat."], "preserve": ["Camera angle", "Room layout"], "implementation_direction": ["Cast the frame shadow onto the floor."], "prescriptive_requirements": ["Penumbra widens with distance from the frame."], "implementation_freedom": ["Shader structure"], "acceptance_criteria": ["The edge near the frame is visibly sharper than the edge far from it."], "visual_references": [{"id": "VIS-001", "description": "current render with the flat grid"}], "open_questions": [], "disagreements": [], "validation_plan": ["Matched screenshots before and after at the same camera."]}
+{"protocol": "threeway/1.0", "type": "SESSION_HANDOFF", "session_id": "my-app--window-light-2026-11-27", "message_id": "HO-1", "handoff_id": "HO-1", "iteration": 1, "disposition": "implementation_ready", "objective": "Make the window light read as real sunlight.", "current_state": "A flat shadow grid with one blur width.", "diagnosis": ["The shadow is not projected from the frame.", "The penumbra does not widen with distance."], "evidence_and_reasoning": ["RES-001: blur is one fixed value."], "decisions": [{"text": "Project the shadow from the frame.", "status": "confirmed", "confirmed_by_user": true, "source": "user turn after RES-001"}, {"text": "Warm the light slightly.", "status": "recommended", "confirmed_by_user": false, "source": "REQ-001 discussion"}], "rejected_approaches": ["A darker grid: still reads flat."], "preserve": ["Camera angle", "Room layout"], "implementation_direction": ["Cast the frame shadow onto the floor."], "prescriptive_requirements": ["Penumbra widens with distance from the frame."], "implementation_freedom": ["Shader structure"], "acceptance_criteria": ["The edge near the frame is visibly sharper than the edge far from it."], "visual_references": [{"id": "VIS-001", "description": "current render with the flat grid", "verdict": "current", "kind": "render"}], "open_questions": [], "disagreements": [], "validation_plan": ["Matched screenshots before and after at the same camera."]}
 ```

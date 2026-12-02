@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.26
+
+`workflow:threeway` saves only the figures the user still wants. Each figure in a handoff carries a verdict (approved, current, superseded, rejected) and a kind (diagram, generated, web photo, upload, render); Claude skips rejected and superseded ones, asks about unsorted ones with one contact sheet, and follows a per-session keep list (`set --keep-kinds diagram`). Skipped figures are recorded and never re-attached to a rollover. Update the workflow plugin and re-install the ChatGPT project instructions to get it.
+
 ## 0.2.25
 
 `workflow:project-dashboard` works for an owner with two accounts. A shared store on disk replaces the page's database when a project asks for it, and a new `shared` build publishes a page that either account with edit access can update. A Pictures tab finds pictures by name or label. A repo can hold many dashboards through a registry, and an Inspiration view files sources by plan and aspect. Updates show as one line that opens in place, with full-size pictures. `workflow:threeway` reads ChatGPT's new code-block markup and flags it when the page's structure drifts. The point gate in ui-suite holds replies only for the user's own pages. Update the workflow and ui-suite plugins to get them.

@@ -435,6 +435,15 @@ def cmd_set(a) -> dict:
         state["title"] = a.title
     if a.bump_iteration:
         state["iteration"] += 1
+    if a.keep_kinds is not None:
+        if a.keep_kinds == "all":
+            state["keep_kinds"] = None
+        else:
+            kinds = [k.strip() for k in a.keep_kinds.split(",") if k.strip()]
+            bad = [k for k in kinds if k not in FIGURE_KINDS]
+            if bad or not kinds:
+                raise BadInput(f"bad value: keep-kinds ({', '.join(bad) or 'empty'})")
+            state["keep_kinds"] = kinds
     save_state(a.session, state)
     return state
 
@@ -598,6 +607,48 @@ def _figure_ids(p: dict) -> list[str]:
     return list(dict.fromkeys(re.findall(r"VIS-\d{3,}", text)))
 
 
+FIGURE_VERDICTS = ("approved", "current", "superseded", "rejected")
+FIGURE_KINDS = ("diagram", "generated", "web_photo", "user_upload", "render")
+KEEP_VERDICTS = ("approved", "current")
+
+
+def _figure_meta(p: dict) -> dict:
+    """VIS id -> {verdict, kind} from visual_references entries that are objects.
+
+    ChatGPT's verdict and kind are claims on the page (data); they only decide what to
+    capture, never what the user approved.
+    """
+    meta = {}
+    refs = p.get("visual_references") or []
+    if not isinstance(refs, list):
+        return meta
+    for r in refs:
+        if not isinstance(r, dict):
+            continue
+        v = str(r.get("verdict") or "").lower() or None
+        k = str(r.get("kind") or "").lower() or None
+        for fid in re.findall(r"VIS-\d{3,}", str(r.get("id") or "")):
+            meta[fid] = {"verdict": v if v in FIGURE_VERDICTS else None,
+                         "kind": k if k in FIGURE_KINDS else None}
+    return meta
+
+
+def _sort_figures(ids: list[str], meta: dict, keep_kinds) -> tuple[list, list, list]:
+    """Split figure ids into (capture, skipped, unclassified) by verdict and keep_kinds."""
+    capture, skipped, unclassified = [], [], []
+    for fid in ids:
+        m = meta.get(fid) or {"verdict": None, "kind": None}
+        if m["verdict"] is None or (keep_kinds is not None and m["kind"] is None):
+            unclassified.append({"id": fid, **m})
+        elif m["verdict"] not in KEEP_VERDICTS:
+            skipped.append({"id": fid, **m, "reason": f"verdict: {m['verdict']}"})
+        elif keep_kinds is not None and m["kind"] not in keep_kinds:
+            skipped.append({"id": fid, **m, "reason": f"kind not kept: {m['kind']}"})
+        else:
+            capture.append(fid)
+    return capture, skipped, unclassified
+
+
 def _save_invalid(folder: Path, errors, payload, raw) -> Path:
     stamp = _dt.datetime.now().strftime("%Y%m%dT%H%M%S%f")
     bad = folder / "handoffs" / f"invalid-{stamp}.json"
@@ -649,7 +700,9 @@ def cmd_handoff(a) -> dict:
         sys.exit(2)
     hid = payload["handoff_id"]
     have = _figures(folder)
-    needed = [f for f in _figure_ids(payload) if f not in have]
+    needed, skipped, unclassified = _sort_figures(
+        [f for f in _figure_ids(payload) if f not in have],
+        _figure_meta(payload), state.get("keep_kinds"))
     target = folder / "handoffs" / f"{hid}.json"
     md = folder / "handoffs" / f"{hid}.md"
     replaced = None
@@ -672,20 +725,22 @@ def cmd_handoff(a) -> dict:
                                      if h.get("message_id") != payload["message_id"]]
     save_state(a.session, state)
     return {"handoff_id": hid, "iteration": state["iteration"], "json": str(target),
-            "md": str(md), "replaced": replaced, "figures_needed": needed}
+            "md": str(md), "replaced": replaced, "figures_needed": needed,
+            "figures_skipped": skipped, "figures_unclassified": unclassified,
+            "keep_kinds": state.get("keep_kinds")}
 
 
 def cmd_figure(a) -> dict:
     if not re.fullmatch(r"VIS-\d{3,}", a.id):
         raise BadInput("bad value: id")
-    if bool(a.path) == bool(a.failed):
-        raise BadInput("give exactly one of --path or --failed")
+    if sum(bool(x) for x in (a.path, a.failed, a.skipped)) != 1:
+        raise BadInput("give exactly one of --path, --failed or --skipped")
     folder = session_dir(a.session)
     figures = _figures(folder)
     figures[a.id] = {"caption": a.caption, "text_equivalent": a.text_equivalent,
                      "source": a.source, "path": a.path,
-                     "status": "failed" if a.failed else "saved",
-                     "failure": a.failed, "at": now()}
+                     "status": "failed" if a.failed else "skipped" if a.skipped else "saved",
+                     "failure": a.failed, "skip_reason": a.skipped, "at": now()}
     _atomic_write(folder / "figures" / "figures.json",
                   json.dumps(figures, indent=2, ensure_ascii=False) + "\n")
     return {"id": a.id, **figures[a.id]}
@@ -763,6 +818,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--rollover", metavar="URL",
                    help="close the current chat (too long) and continue in this new one")
     s.add_argument("--seed", metavar="HO-n", help="with --rollover: the handoff that seeds it")
+    s.add_argument("--keep-kinds", metavar="KINDS",
+                   help="figure kinds to capture, comma-separated (diagram, generated, "
+                        "web_photo, user_upload, render), or 'all'")
     s.set_defaults(fn=cmd_set)
 
     s = sub.add_parser("ingest", help="extract new payloads from turns read off the page")
@@ -784,6 +842,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--source", required=True, help="page message id the figure came from")
     s.add_argument("--path", help="saved image")
     s.add_argument("--failed", help="why the capture failed")
+    s.add_argument("--skipped", help="why the figure is deliberately not kept")
     s.set_defaults(fn=cmd_figure)
 
     s = sub.add_parser("transcript", help="append a captured text file to transcript.md")

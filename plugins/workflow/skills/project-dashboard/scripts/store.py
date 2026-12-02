@@ -13,7 +13,10 @@ read, and a batch is all or nothing. A file lock makes a batch atomic between se
   store.py batch PROJECT WRITES.json   [{"op": "set|update|delete", "collection", "doc_id",
                                          "data"?, "if_version"?}]
   store.py file  PROJECT PATH          copy a file in; prints the "files/<name>" to record
+  store.py backup PROJECT              save a snapshot now (batch and file do it by themselves)
   store.py now                         the UTC time, for `at` and `lease_until`
+Every batch and file is followed by a commit to <root>-backup/repo.git, a local git repo outside
+the stores. A failed backup warns on stderr and never fails the write.
 Exit 2: bad input. Exit 3: not found. Exit 4: stale or missing pin, nothing written.
 """
 import datetime
@@ -23,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -141,6 +145,47 @@ def add_file(project, path):
     return {"asset_url": "files/" + name, "sha256": digest}
 
 
+def backup(project):
+    """Commit this project's folder. Both locks are held, so a commit never splits a batch."""
+    base = root(project)
+    if not base.is_dir():
+        raise Fail(3, f"no store: {project}")
+    stores = base.parent
+    home = stores.with_name(stores.name + "-backup")
+    repo = home / "repo.git"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+    def git(*args, ok=(0,)):
+        r = subprocess.run(
+            ["git", "-c", "core.bare=false", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+             "-c", "user.name=dashboard", "-c", "user.email=dashboard@localhost",
+             f"--git-dir={repo}", f"--work-tree={stores}", *args],
+            cwd=stores, env=env, capture_output=True, text=True, timeout=30)
+        if r.returncode not in ok:
+            raise OSError((r.stderr or r.stdout).strip() or f"git {args[0]} failed")
+        return r.returncode
+
+    home.mkdir(parents=True, exist_ok=True)
+    with open(base / ".lock", "a") as a, open(home / ".lock", "a") as b:
+        fcntl.flock(a, fcntl.LOCK_EX)
+        fcntl.flock(b, fcntl.LOCK_EX)
+        if not (repo / "HEAD").exists():
+            subprocess.run(["git", "init", "-q", "--bare", str(repo)], env=env, check=True, capture_output=True, timeout=30)
+        (repo / "index.lock").unlink(missing_ok=True)  # left by a killed run; we hold the only writer lock
+        git("add", "-A", "-f", "--", project, f":(exclude){project}/.lock")
+        if git("diff", "--cached", "--quiet", ok=(0, 1)) == 0:
+            return {"saved": False}
+        git("commit", "-q", "-m", f"{project} {now()}")
+    return {"saved": True}
+
+
+def save(project):
+    try:
+        backup(project)
+    except Exception as e:  # the write already succeeded; a backup must not undo that
+        print(f"warning: written, but the backup failed: {e}", file=sys.stderr)
+
+
 def main(a):
     try:
         if a[:1] == ["now"] and len(a) == 1:
@@ -155,14 +200,18 @@ def main(a):
             out = [read(p) for p in sorted(d.glob("*.json"))] if d.is_dir() else []
         elif a[:1] == ["batch"] and len(a) == 3:
             out = batch(a[1], json.loads(Path(a[2]).read_text()))
+            save(a[1])
         elif a[:1] == ["file"] and len(a) == 3:
             out = add_file(a[1], a[2])
+            save(a[1])
+        elif a[:1] == ["backup"] and len(a) == 2:
+            out = backup(a[1])
         else:
             raise Fail(2, __doc__)
     except Fail as e:
         print(json.dumps({"error": str(e)}))
         return e.code
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
         print(json.dumps({"error": str(e)}))
         return 2
     print(json.dumps(out, indent=1, ensure_ascii=False))

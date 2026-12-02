@@ -64,7 +64,7 @@ in that message; building waits for the user's yes in Claude's chat.
    empty section, so the gap shows. Do not drop a section.
 
 ```threeway
-{"protocol": "threeway/1.0", "type": "SESSION_HANDOFF", "session_id": "<from the kickoff>", "message_id": "HO-1", "handoff_id": "HO-1", "iteration": 1, "disposition": "implementation_ready", "objective": "...", "current_state": "...", "diagnosis": [], "evidence_and_reasoning": [], "decisions": [{"text": "...", "status": "confirmed", "confirmed_by_user": true, "source": "..."}], "rejected_approaches": [], "preserve": [], "implementation_direction": [], "prescriptive_requirements": [], "implementation_freedom": [], "acceptance_criteria": [], "visual_references": [{"id": "VIS-001", "description": "..."}], "open_questions": [], "disagreements": [], "validation_plan": []}
+{"protocol": "threeway/1.0", "type": "SESSION_HANDOFF", "session_id": "<from the kickoff>", "message_id": "HO-1", "handoff_id": "HO-1", "iteration": 1, "disposition": "implementation_ready", "objective": "...", "current_state": "...", "diagnosis": [], "evidence_and_reasoning": [], "decisions": [{"text": "...", "status": "confirmed", "confirmed_by_user": true, "source": "..."}], "rejected_approaches": [], "preserve": [], "implementation_direction": [], "prescriptive_requirements": [], "implementation_freedom": [], "acceptance_criteria": [], "visual_references": [{"id": "VIS-001", "description": "...", "verdict": "current", "kind": "diagram"}], "open_questions": [], "disagreements": [], "validation_plan": []}
 ```
 
 - `iteration` is the current round (the kickoff says it; each review round adds one), and
@@ -79,7 +79,17 @@ in that message; building waits for the user's yes in Claude's chat.
   the message it came from.
 - `prescriptive_requirements` are what Claude must follow exactly; `implementation_freedom`
   is what Claude may choose. `acceptance_criteria` must be observable.
-- `visual_references` lists the figure IDs the handoff relies on.
+- `visual_references` lists the figure IDs the handoff relies on, one object per figure,
+  each with a `verdict` and a `kind`. Claude saves only figures whose verdict is `approved`
+  or `current`, so the verdict decides what is kept.
+  - `verdict`: `approved` (the user approved it), `current` (the latest version, still in
+    play), `superseded` (a later figure replaced it, name which in `description`) or
+    `rejected` (the user rejected it or called it bad). Base it on the user's own words
+    after the figure, not on your view of it. When unsure, say so in `description` and use
+    `current`.
+  - `kind`: `diagram` (drawn: maps, sections, charts), `generated` (an image you
+    generated), `web_photo` (pictures from a web search), `user_upload` or `render`.
+  - Leave out figures that only lead to a later one, unless the user still refers to them.
 
 ## Review rounds
 
