@@ -6,6 +6,7 @@ Exit 0 on success, 2 on bad input.
 
 Session data lives in $THREEWAY_HOME (default ~/.claude/threeway), never in a repo:
     <home>/<repo-slug>/<YYYY-MM-DD>-<task-slug>/state.json
+    <home>/projects.json   which ChatGPT project each repo's chats open in
 """
 from __future__ import annotations
 
@@ -78,7 +79,11 @@ CHAT_CHAR_LIMIT = 480_000  # three quarters of 643,050, the last size the first 
 
 
 class BadInput(Exception):
-    """Input the user or the page gave us is wrong. Exit 2."""
+    """Input the user or the page gave us is wrong. Exit 2. Keyword fields go into the JSON."""
+
+    def __init__(self, message: str, **extra):
+        super().__init__(message)
+        self.extra = extra
 
 
 # ---------- validation ----------
@@ -249,6 +254,78 @@ def _newest_first(rows: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
     return sorted(rows, key=lambda r: (_date_of(r[0]), r[1].get("created") or ""), reverse=True)
 
 
+# ---------- ChatGPT projects (one per repo) ----------
+# The map lives beside the session folders, not in a repo: project URLs belong to one
+# ChatGPT account, and a repo may be public or shared by people with other accounts.
+
+PROJECT_URL = re.compile(r"https://chatgpt\.com/g/g-p-[A-Za-z0-9-]+(/project)?/?")
+MEMORY_MODES = ("project-only", "default", "unknown")
+
+
+def projects_file() -> Path:
+    return home() / "projects.json"
+
+
+def load_projects() -> dict:
+    """The repo-slug -> project map. A missing file is an empty map; a broken one is bad input."""
+    path = projects_file()
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text())
+    except ValueError:
+        raise BadInput(f"broken JSON: {path}")
+    repos = data.get("repos") if isinstance(data, dict) else None
+    if not isinstance(repos, dict):
+        raise BadInput(f"bad value: {path} needs a 'repos' object")
+    return repos
+
+
+def project_for(repo_slug: str) -> dict | None:
+    entry = load_projects().get(repo_slug)
+    return entry if isinstance(entry, dict) and entry.get("url") else None
+
+
+def _unmapped(repo: str) -> BadInput:
+    repo_s = slug(repo)
+    return BadInput(
+        f"unmapped repo: {repo_s}. Ask the user: create a new ChatGPT project for this repo, "
+        "or name an existing one. Then record it with: threeway.py project --repo "
+        f"{repo_s} --name <name> --url <project url>",
+        unmapped=True, repo=repo_s)
+
+
+def cmd_project(a) -> dict:
+    """Show or record which ChatGPT project a repo's chats open in."""
+    repos = load_projects()
+    if a.repo is None:
+        if a.name or a.url or a.memory:
+            raise BadInput("--name, --url and --memory need --repo")
+        return {"file": str(projects_file()), "repos": repos}
+    repo_s = slug(a.repo)
+    if a.name is None and a.url is None and a.memory is None:
+        entry = project_for(repo_s)
+        if entry is None:
+            raise _unmapped(a.repo)
+        return {"repo": repo_s, **entry}
+    old = repos.get(repo_s) if isinstance(repos.get(repo_s), dict) else {}
+    name = a.name if a.name is not None else old.get("name")
+    url = a.url if a.url is not None else old.get("url")
+    if not name or not str(name).strip():
+        raise BadInput("missing field: name")
+    if not url or not PROJECT_URL.fullmatch(url):
+        raise BadInput("bad value: url (a ChatGPT project URL, https://chatgpt.com/g/g-p-...)")
+    entry = {"name": name.strip(), "url": url,
+             "memory": a.memory or old.get("memory") or "unknown",
+             "added": old.get("added") or now(), "updated": now()}
+    repos[repo_s] = entry
+    _atomic_write(projects_file(),
+                  json.dumps({"repos": repos}, indent=2, ensure_ascii=False) + "\n")
+    shared = sorted(r for r, e in repos.items()
+                    if r != repo_s and isinstance(e, dict) and e.get("url") == url)
+    return {"repo": repo_s, **entry, "shared_with": shared}
+
+
 # ---------- chats (one session can span several ChatGPT chats) ----------
 
 def _chat_entry(url: str, seed: str | None = None) -> dict:
@@ -293,7 +370,8 @@ def cmd_init(a) -> dict:
                            "--new needs another date")
         state = json.loads((folder / "state.json").read_text())
         return {"session_id": state["session_id"], "dir": str(folder),
-                "title": state["title"], "chat_url": state.get("chat_url"), "existing": True}
+                "title": state["title"], "chat_url": state.get("chat_url"), "existing": True,
+                "project": state.get("project") or project_for(repo_s)}
     if not a.new:
         # The same problem on another day: reopen its newest open session, so it keeps its chat.
         open_same = [r for r in _sessions(repo_s)
@@ -302,13 +380,21 @@ def cmd_init(a) -> dict:
             old_folder, state = _newest_first(open_same)[0]
             return {"session_id": state["session_id"], "dir": str(old_folder),
                     "title": state["title"], "chat_url": state.get("chat_url"),
-                    "existing": True, "reused_from_date": _date_of(old_folder)}
+                    "existing": True, "reused_from_date": _date_of(old_folder),
+                    "project": state.get("project") or project_for(repo_s)}
     try:
         other = session_dir(session_id)
     except BadInput:
         other = None
     if other is not None:
         raise BadInput(f"session id taken by another folder: {other}")
+    project = project_for(repo_s)
+    if project is None:
+        raise _unmapped(a.repo)  # never fall back to a shared project
+    project = {"name": project["name"], "url": project["url"]}
+    if a.dry_run:
+        return {"dry_run": True, "session_id": session_id, "dir": str(folder), "title": title,
+                "existing": False, "project": project}
     for sub in ("evidence", "figures", "handoffs"):
         (folder / sub).mkdir(parents=True, exist_ok=True)
     state = {
@@ -319,6 +405,7 @@ def cmd_init(a) -> dict:
         "mode": a.mode,
         "revealed": a.mode == "informed",
         "title": title,
+        "project": project,
         "chat_url": None,
         "chats": [],
         "iteration": 0,
@@ -331,7 +418,8 @@ def cmd_init(a) -> dict:
         "pending_handoffs": [],
     }
     save_state(session_id, state, folder)
-    return {"session_id": session_id, "dir": str(folder), "title": title, "existing": False}
+    return {"session_id": session_id, "dir": str(folder), "title": title, "existing": False,
+            "project": project}
 
 
 def cmd_status(a) -> dict:
@@ -427,6 +515,11 @@ def cmd_set(a) -> dict:
         chat["closed"], chat["reason"] = now(), "length"
         state["chats"].append(_chat_entry(a.rollover, a.seed))
         state["chat_url"] = a.rollover
+    if a.project_from_map:
+        entry = project_for(slug(state["repo"]))
+        if entry is None:
+            raise _unmapped(state["repo"])
+        state["project"] = {"name": entry["name"], "url": entry["url"]}
     if a.revealed is not None:
         state["revealed"] = _bool(a.revealed)
     if a.status is not None:
@@ -777,7 +870,17 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--date", help="YYYY-MM-DD, default today")
     s.add_argument("--new", action="store_true",
                    help="start a fresh session even if this task has an open one on another day")
+    s.add_argument("--dry-run", action="store_true",
+                   help="print the session and project init would use; write nothing")
     s.set_defaults(fn=cmd_init)
+
+    s = sub.add_parser("project", help="show or record the ChatGPT project for a repo")
+    s.add_argument("--repo", help="omit to list every mapped repo")
+    s.add_argument("--name", help="the project's name as ChatGPT shows it")
+    s.add_argument("--url", help="the project's URL (https://chatgpt.com/g/g-p-...)")
+    s.add_argument("--memory", choices=MEMORY_MODES,
+                   help="the project's memory setting, as last seen on its page")
+    s.set_defaults(fn=cmd_project)
 
     s = sub.add_parser("status", help="print state.json plus next_ids")
     s.add_argument("session")
@@ -818,6 +921,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--rollover", metavar="URL",
                    help="close the current chat (too long) and continue in this new one")
     s.add_argument("--seed", metavar="HO-n", help="with --rollover: the handoff that seeds it")
+    s.add_argument("--project-from-map", action="store_true",
+                   help="copy the repo's project from projects.json (after moving the chat)")
     s.add_argument("--keep-kinds", metavar="KINDS",
                    help="figure kinds to capture, comma-separated (diagram, generated, "
                         "web_photo, user_upload, render), or 'all'")
@@ -857,7 +962,7 @@ def main(argv=None) -> int:
     try:
         out = args.fn(args)
     except BadInput as e:
-        print(json.dumps({"error": str(e)}))
+        print(json.dumps({"error": str(e), **e.extra}))
         return 2
     print(json.dumps(out, indent=2, ensure_ascii=False))
     return 0

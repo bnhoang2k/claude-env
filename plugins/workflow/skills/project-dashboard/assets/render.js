@@ -83,6 +83,8 @@
   S.docs.pictures = [];
   S.picQuery = '';
   S.picCount = PICTURES_PAGE;
+  S.picStage = null;
+  S.picKind = null;
   function views() { return S.docs.pictures.length ? VIEWS.slice(0, 1).concat([PICTURE_VIEW], VIEWS.slice(1)) : VIEWS; }
   const imgCache = new Map();
 
@@ -1242,38 +1244,106 @@
     return docs.filter(d => {
       const p = (d && d.data) || {};
       if (want) return norm(p.label) === want;
-      const hay = norm([p.label, p.name, p.words, p.session].join(' '));
+      const hay = norm([p.label, p.name, p.short, p.words, p.session].join(' '));
       return words.every(w => hay.includes(w));
     });
   }
-  let picBox = null, picResults = null;
+  // Picture kinds, in the order the tab lists them. A picture with no kind sorts last.
+  const PIC_KINDS = [
+    ['target', 'Target looks'], ['owner', 'Made for you'], ['diagram', 'Diagrams and charts'],
+    ['inspiration', 'Inspiration'], ['agent', 'Agent working shots'],
+  ];
+  const PIC_KIND_NAME = new Map(PIC_KINDS);
+  // One card per file: copies of one picture (same sha256) merge, keeping every label and session.
+  function mergePictures(docs) {
+    const bySha = new Map(), out = [];
+    for (const d of docs) {
+      const p = (d && d.data) || {};
+      const key = p.sha256 || d.id;
+      let g = bySha.get(key);
+      if (!g) { g = { id: d.id, data: p, labels: [], sessions: [], copies: 0 }; bySha.set(key, g); out.push(g); }
+      g.copies++;
+      if (p.label && !g.labels.includes(p.label)) g.labels.push(p.label);
+      if (p.session && !g.sessions.includes(p.session)) g.sessions.push(p.session);
+      // A copy that carries tags the first one lacks fills them in.
+      for (const k of ['phase', 'task', 'kind', 'short']) if (!g.data[k] && p[k]) g.data = Object.assign({}, g.data, { [k]: p[k] });
+    }
+    return out;
+  }
+  let picBox = null, picResults = null, picRail = null, picCtx = null;
+  function picCard(g, seenSrc) {
+    const p = g.data;
+    const name = p.short || p.name || '';
+    const title = [g.labels.join(', '), name].filter(Boolean).join(' · ') || 'Untitled picture';
+    const more = g.sessions.length > 1 ? 'In ' + g.sessions.join(' and ') : (g.sessions[0] || '');
+    return h('figure', { class: 'ev', 'data-picture': g.id, title: p.name || '' },
+      zoomFrame(p.asset_url, title, 'pic-' + g.id, seenSrc),
+      h('figcaption', null, h('p', { class: 'pic-label', text: g.labels.join(' · ') }),
+        name ? h('p', { class: 'pic-name', text: name.length > 80 ? name.slice(0, 79).trimEnd() + '…' : name }) : null,
+        h('p', { class: 'meta pic-session', text: [PIC_KIND_NAME.get(p.kind), more].filter(Boolean).join(' · ') })));
+  }
+  function picRows(kind, title, items, sel, total) {
+    return h('div', { class: 'filter-group' }, h('p', { class: 'label', text: title }),
+      h('ul', { class: 'filter-list', 'data-filters': 'pic-' + kind },
+        [{ id: null, name: 'All', count: total }].concat(items).map(x => h('li', null, h('button', {
+          type: 'button', class: 'filter' + (sel === x.id ? ' is-on' : '') + (x.count ? '' : ' is-dim'),
+          'aria-pressed': sel === x.id ? 'true' : 'false', 'data-key': 'pic-' + kind + ':' + (x.id == null ? '*' : x.id),
+          title: x.name, onclick: () => { S['pic' + kind] = x.id; S.picCount = PICTURES_PAGE; drawPictures(new Map()); },
+        }, h('span', { class: 'filter-name', 'data-full': x.name, text: x.name }), h('span', { class: 'filter-count', text: String(x.count) }))))));
+  }
   function drawPictures(seenSrc) {
-    const all = matchPictures(S.docs.pictures, S.picQuery);
+    const ctx = picCtx;
+    const merged = mergePictures(matchPictures(S.docs.pictures, S.picQuery));
+    // Stages: the plan's phases in order, then any other stage a picture names (shown as outside the plan).
+    const inPlan = id => ctx.phases.some(p => p.id === id);
+    const extra = [...new Set(merged.map(g => g.data.phase || '').filter(id => !inPlan(id)))].sort();
+    const phaseName = id => inPlan(id) ? ctx.phases.find(p => p.id === id).name
+      : id ? id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' ') + ' (outside the plan)' : 'Not filed under a stage';
+    const taskName = id => { const t = id && ctx.tasks.get(id); return t ? (t.name || id) : id && id !== 'other' ? id.replace(/-/g, ' ') : 'Other'; };
+    const count = (key, id) => merged.filter(g => (g.data[key] || '') === (id || '')).length;
+    picRail.replaceChildren(
+      picRows('Stage', 'Stage', ctx.phases.map(p => p.id).concat(extra).map(id => ({ id, name: phaseName(id), count: count('phase', id) })), S.picStage, merged.length),
+      picRows('Kind', 'Kind', PIC_KINDS.map(([id, name]) => ({ id, name, count: count('kind', id) })), S.picKind, merged.length));
+    const all = merged.filter(g => (S.picStage == null || (g.data.phase || '') === S.picStage) && (S.picKind == null || g.data.kind === S.picKind));
+    const stageOrder = id => { const i = ctx.phases.findIndex(p => p.id === id); return i < 0 ? 1e3 + extra.indexOf(id || '') : i; };
+    // Group by stage, then by task inside the stage; kinds sort in PIC_KINDS order inside a group.
+    const kindOrder = k => { const i = PIC_KINDS.findIndex(x => x[0] === k); return i < 0 ? 99 : i; };
+    all.sort((a, b) => stageOrder(a.data.phase) - stageOrder(b.data.phase) || String(a.data.task || '~').localeCompare(String(b.data.task || '~'))
+      || kindOrder(a.data.kind) - kindOrder(b.data.kind) || String(a.labels[0] || '').localeCompare(String(b.labels[0] || ''), undefined, { numeric: true }));
     const shown = all.slice(0, S.picCount);
+    const groups = [];
+    for (const g of shown) {
+      const key = (g.data.phase || '') + '|' + (g.data.task || '');
+      let grp = groups[groups.length - 1];
+      if (!grp || grp.key !== key) { grp = { key, phase: g.data.phase, task: g.data.task, items: [] }; groups.push(grp); }
+      grp.items.push(g);
+    }
+    const copies = merged.reduce((n, g) => n + g.copies - 1, 0);
+    let lastPhase;
     picResults.replaceChildren(
-      h('p', { class: 'meta', role: 'status', 'data-pic-count': all.length, text: plural(all.length, 'picture', 'pictures') }),
-      all.length ? h('div', { class: 'pic-grid' }, shown.map(d => {
-        const p = d.data;
-        const title = [p.label, p.name].filter(Boolean).join(' · ') || 'Untitled picture';
-        return h('figure', { class: 'ev', 'data-picture': d.id },
-          zoomFrame(p.asset_url, title, 'pic-' + d.id, seenSrc),
-          h('figcaption', null, h('p', { class: 'pic-label', text: p.label || '' }),
-            p.name ? h('p', { class: 'pic-name', title: p.name, text: p.name.length > 80 ? p.name.slice(0, 79).trimEnd() + '\u2026' : p.name }) : null,
-            p.session ? h('p', { class: 'meta pic-session', text: p.session }) : null));
+      h('p', { class: 'meta', role: 'status', 'data-pic-count': all.length,
+        text: plural(all.length, 'picture', 'pictures') + (copies ? ' · ' + plural(copies, 'copy', 'copies') + ' merged' : '') }),
+      all.length ? h('div', { class: 'pic-groups' }, groups.map(grp => {
+        const head = [];
+        if (grp.phase !== lastPhase) { head.push(h('h3', { class: 'pic-stage', text: phaseName(grp.phase) })); lastPhase = grp.phase; }
+        head.push(h('p', { class: 'label pic-task', text: taskName(grp.task) + ' · ' + plural(all.filter(g => (g.data.phase || '') + '|' + (g.data.task || '') === grp.key).length, 'picture', 'pictures') }));
+        return h('div', { class: 'pic-group', 'data-pic-group': grp.key }, head, h('div', { class: 'pic-grid' }, grp.items.map(g => picCard(g, seenSrc))));
       })) : h('p', { class: 'empty', text: 'No picture matches' }),
       all.length > shown.length ? h('button', {
         type: 'button', class: 'more', 'data-key': 'pic-more', text: 'Show ' + Math.min(PICTURES_PAGE, all.length - shown.length) + ' more',
         onclick: () => { S.picCount += PICTURES_PAGE; drawPictures(new Map()); },
       }) : '');
   }
-  function picturesView(ctx) {
+  function picturesView(v, ctx) {
+    picCtx = { phases: v.roadmap.phases, tasks: ctx.tasks };
     if (!picBox) {
       picBox = h('input', { type: 'search', class: 'pic-search', 'aria-label': 'Find a picture', placeholder: 'Search', autocomplete: 'off', spellcheck: 'false', 'data-key': 'pic-search' });
       picBox.addEventListener('input', () => { S.picQuery = picBox.value; S.picCount = PICTURES_PAGE; drawPictures(new Map()); });
     }
     picResults = h('div', { class: 'pic-results' });
+    picRail = h('aside', { class: 'card insp-filters', 'aria-label': 'Picture filters' });
     drawPictures(ctx.seenSrc);
-    return h('section', { class: 'card pictures', 'aria-label': 'Pictures' }, picBox, picResults);
+    return h('div', { class: 'insp-grid' }, picRail, h('section', { class: 'card pictures', 'aria-label': 'Pictures' }, picBox, picResults));
   }
 
   // Opens the Inspiration view narrowed to one phase (from a phase row on Progress).
@@ -1390,7 +1460,7 @@
       header(v, st, ctx),
       h('main', { class: 'views' },
         h('section', { id: 'view-progress', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-progress', hidden: S.view !== 'progress' }, progressView(v, st, ctx)),
-        S.docs.pictures.length ? h('section', { id: 'view-pictures', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-pictures', hidden: S.view !== 'pictures' }, picturesView(ctx)) : null,
+        S.docs.pictures.length ? h('section', { id: 'view-pictures', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-pictures', hidden: S.view !== 'pictures' }, picturesView(v, ctx)) : null,
         h('section', { id: 'view-inspiration', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-inspiration', hidden: S.view !== 'inspiration' }, inspirationView(v, ctx)),
         h('section', { id: 'view-direction', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-direction', hidden: S.view !== 'direction' }, directionView(v, ctx)),
         h('section', { id: 'view-history', class: 'view', role: 'tabpanel', 'aria-labelledby': 'tab-history', hidden: S.view !== 'history' }, historyView(v, ctx))));

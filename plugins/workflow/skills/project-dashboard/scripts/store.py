@@ -83,6 +83,18 @@ def put(p, body):
     os.replace(tmp, p)
 
 
+PICTURE_KINDS = ("target", "owner", "diagram", "inspiration", "agent")
+
+
+def check_picture(doc_id, data):
+    """A picture record must say which plan stage it belongs to and what kind it is,
+    so the Pictures tab can file it. Without these it lands in an unsorted pile."""
+    if not isinstance(data.get("phase"), str) or not data["phase"]:
+        raise Fail(2, f"pictures/{doc_id}: needs phase (a plan phase id)")
+    if data.get("kind") not in PICTURE_KINDS:
+        raise Fail(2, f"pictures/{doc_id}: kind must be one of {', '.join(PICTURE_KINDS)}")
+
+
 def batch(project, writes):
     if not isinstance(writes, list) or not writes:
         raise Fail(2, "writes must be a non-empty list")
@@ -109,6 +121,8 @@ def batch(project, writes):
             data = w.get("data")
             if w["op"] == "update":
                 data = merge(cur["data"], data)
+            if w["op"] != "delete" and p.parent.name == "pictures":
+                check_picture(p.stem, data)
             plan.append((p, cur, w["op"], data))
         at, done, out = now(), [], []
         try:

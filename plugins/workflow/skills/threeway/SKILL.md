@@ -43,6 +43,31 @@ Session data lives in `~/.claude/threeway/<repo>/<date>-<task>/` (override with
 session: on any command, start from `TW status <session>`, not from memory. If the session
 ID is not in the conversation, run `TW list --repo <repo> --open` and match the task.
 
+## One ChatGPT project per repo
+
+Each repo's chats open in that repo's own ChatGPT project, so one project's memory, files
+and Sources never mix facts from another repo. `<home>/projects.json` (beside the session
+folders, never in a repo: project URLs are account data) maps each repo slug to a project.
+`TW project` lists the map; `TW project --repo <repo>` shows one entry.
+
+- `init` copies the repo's project into `state.json` as `project` (`name`, `url`). Every
+  browser step for the session uses `state.project`: the new chat, the instructions check,
+  Sources, a rollover. A session from before the map has no `project`: `init` and `status`
+  then fall back to the map.
+- An unmapped repo: `init` exits 2 with `"unmapped": true` and writes nothing. Stop and ask
+  the user one question: create a new project for this repo (recommended), or name an
+  existing one. Never open the chat in another repo's project, or in any project, without
+  their answer.
+  - Create (only on their yes, since it changes the account): follow "Creating a project"
+    in `transport-chrome.md`, name it after the repo, and choose project-only memory.
+  - Existing: open it to read its URL.
+  Then `TW project --repo <repo> --name "<name>" --url <project url> --memory
+  <project-only|default>` and run `init` again. If the result's `shared_with` is not empty,
+  that project already serves another repo: say so in one line.
+- Moving a session's chat into its repo's project needs the user's yes ("Moving a chat" in
+  `transport-chrome.md`). After the move, run `TW set <session> --project-from-map` and
+  `TW set <session> --chat-url <new url>` (the chat URL holds the project's ID).
+
 One problem keeps one session for as long as it is open, across days: `init` reopens an
 open session with the same repo and task from any date, so the problem keeps its chat. A
 session can span several chats when a long one rolls over (see "Rollover"); `chat_url` is
@@ -72,20 +97,23 @@ Triggers: "start", "three-way this", "bring in ChatGPT".
    Run `TW list --repo <repo> --open` first. If an open session is the same problem under
    other words, ask the user whether to continue it (recommended) or start fresh.
 2. `TW init --repo <repo> --task "<task>" --mode <mode> --branch <branch>` (add `--new` only
-   when the user wants a fresh session for a task that has an open one). If it returns
-   `"existing": true`, this problem already has a session: reuse its chat (`chat_url`), go
-   on with `check`, and post no new kickoff. `reused_from_date` says it came from another day.
+   when the user wants a fresh session for a task that has an open one; `--dry-run` shows
+   the session and project without writing). If it exits 2 with `"unmapped": true`, follow
+   "One ChatGPT project per repo" first. If it returns `"existing": true`, this problem
+   already has a session: reuse its chat (`chat_url`), go on with `check`, and post no new
+   kickoff. `reused_from_date` says it came from another day.
 3. Gather evidence from the repo: screenshots, code excerpts, logs. Label each `EV-nnn`
    and save it under the session's `evidence/`. `TW log <session> evidence --json
    '{"label", "path", "shows"}'` for each.
 4. Write the kickoff as a file: repo, branch, objective, desired outcome, current state,
    trigger (why now), constraints, labeled evidence, assessment mode and the open question.
    End it with a `SESSION_KICKOFF` block (see `protocol.md`) and the session ID.
-5. Open the ChatGPT project (default name "Claude Projects"; the user can name another).
-   Read its instructions. If the first line is not `threeway/1.0 collaboration protocol`,
-   put the text of `chatgpt-instructions.md` at the top of the kickoff, and offer once to
-   install it in the project (steps in `transport-chrome.md`). Installing changes the user's
-   account: do it only on their yes.
+5. Open the session's project: `project.url` from `init`. There is no default project.
+   Read its instructions. If they do not match `chatgpt-instructions.md` (the SHA-256 check
+   in `transport-chrome.md`), put the text of `chatgpt-instructions.md` at the top of the
+   kickoff, and offer once to install it in this project. Installing changes the user's
+   account: do it only on their yes. Any file the session keeps in Sources goes to this
+   project's Sources tab, never another project's.
 6. Start a new chat in the project and post the kickoff (see `transport-chrome.md`).
 7. Save the chat URL: `TW set <session> --chat-url <url>`, then count the kickoff:
    `TW size <session> --add <characters of the line plus every attached file>`. After
@@ -219,7 +247,7 @@ A rollover needs the user's yes. Then:
    every request still open, and a `SESSION_KICKOFF` block with `continues_from` (the old
    chat's URL and the handoff ID) and `next_ids` from `TW status`. Without `next_ids`,
    ChatGPT restarts at `REQ-001`, and `ingest` drops it as a duplicate.
-3. Start a new chat in the same project and post it, then
+3. Start a new chat in the session's project (`state.project`) and post it, then
    `TW set <session> --rollover <new url> --seed HO-n` and `TW size <session> --add <chars>`.
 4. Post one `[Claude]` line in the old chat with the new chat's URL, and tell the user to talk
    to ChatGPT there from now on.

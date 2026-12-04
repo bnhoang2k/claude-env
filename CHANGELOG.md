@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.27
+
+`workflow:project-dashboard` sorts its Pictures tab. Each picture record carries a plan stage, a task, a kind (target look, made for you, diagram, inspiration, agent working shot) and a short plain name. The tab groups pictures by stage and task, filters by stage and kind, and shows a file posted twice once with all its labels. `store.py` refuses a picture record without a stage and kind.
+
+`workflow:threeway` opens each repo's chats in that repo's own ChatGPT project, so one project's memory and Sources no longer mix facts from other repos. A map beside the session folders (`~/.claude/threeway/projects.json`) names each repo's project; `init` stores it in the session and stops on an unmapped repo instead of falling back to a shared project. New commands: `project` (show or record a mapping), `init --dry-run` and `set --project-from-map`. The browser notes cover creating a project with project-only memory, moving a chat between projects, and installing the instructions in each project. Update the workflow plugin to get both; map each repo before its next three-way.
+
 ## 0.2.26
 
 `workflow:threeway` saves only the figures the user still wants. Each figure in a handoff carries a verdict (approved, current, superseded, rejected) and a kind (diagram, generated, web photo, upload, render); Claude skips rejected and superseded ones, asks about unsorted ones with one contact sheet, and follows a per-session keep list (`set --keep-kinds diagram`). Skipped figures are recorded and never re-attached to a rollover. Update the workflow plugin and re-install the ChatGPT project instructions to get it.

@@ -564,3 +564,6 @@ dialog.zoom::backdrop { background: var(--zoom-backdrop); }
 .pic-name { font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
 .pic-results .more { justify-self: start; }
 @media (max-width: 560px) { .pic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pic-group + .pic-group { margin-top: 20px; }
+.pic-stage { font-size: var(--fs-md); font-weight: 600; margin: 12px 0 2px; }
+.pic-task { margin: 4px 0 10px; }

@@ -167,13 +167,52 @@ Screenshots alone cut off figures taller than the visible area.
 
 ## Project instructions
 
-Open the project page, then "Project actions" (the "..." button by Share) → "Project
+Each project needs its own copy. Open the session's project page (`project.url` in
+`threeway.py status`), then "Project actions" (the "..." button by Share) → "Project
 settings". The "Instructions" textbox holds the text. Filling it with `form_input` sets the
 value but not the page's state, so no Save button shows and closing drops the text. After the
 fill, focus the textbox at its end, type one space and press Backspace: a Save button
 appears. Click it. To check, reload, open the settings again and compare the textbox's
 SHA-256 (from `crypto.subtle.digest` in the page) with the hash of `chatgpt-instructions.md`
 with its final newline removed.
+
+## Projects (page as of 2026-12-04)
+
+Each repo's chats live in that repo's own project (see "One ChatGPT project per repo" in
+`SKILL.md`).
+
+- URLs. A project page is `https://chatgpt.com/g/g-p-<32 hex>-<name slug>/project`; a chat
+  in it is `https://chatgpt.com/g/g-p-<32 hex>-<name slug>/c/<uuid>`. Right after "Create
+  project" the address bar shows the project page without the `-<name slug>` part; both
+  forms open the same project, and `threeway.py project` accepts either. The project page has
+  two tabs, "Chats" and "Sources". The projects list is `https://chatgpt.com/projects`.
+- Memory setting (checked 2026-12-04). It exists and has two values. "Default memory": the
+  project can access memory from outside chats, and the other way round. "Project-only
+  memory": the project can only access its own memory, its memory is hidden from outside
+  chats, and the page says work in the cloud is not available for this type of project. It
+  is not only a creation-time choice: the "Create project" dialog has a "Default memory"
+  menu, and an existing project's "Project settings" dialog also has a "Memory" menu with
+  both values, neither disabled. Not tested: whether switching an existing project to
+  project-only takes effect, or what it does to memory the project already shares. So set
+  it at creation, where it is certain. A project created with project-only memory shows
+  "Project-only" in its settings afterwards, and its "Space access" is "Disabled" ("Project-only
+  projects cannot access your file Space").
+- Creating a project (only on the user's yes). On the projects list, click "Create". Type
+  the project name, open the "Default memory" menu, choose "Project-only memory", then click
+  "Create project". Read the new project's URL from the address bar, then install the
+  instructions (below).
+- Moving a chat (tested 2026-12-04). Use the chat's row menu, not the menu inside the
+  chat: open the project page, hover the chat's row in "Chats", click its "..." button. The
+  menu names the current project (greyed), then "Move to project" (a submenu of the other
+  projects, with "New project" at the bottom) and "Remove from project". Choose the target;
+  the page jumps to the target project, where the chat is listed. The "..." menu at the top
+  right inside an open chat showed "Move to project" once, then left it out on two later
+  loads of the same chat, so do not rely on it. Do not move a chat while ChatGPT is still
+  answering in it. What the move did: the chat's ID (`/c/<uuid>`) stays the same; the
+  project part of its URL changes to the target's; the old URL still opens the chat and
+  redirects to the new one. So a session's saved `chat_url` keeps working, but save the new
+  URL with `threeway.py set <session> --chat-url <url>` and run `--project-from-map`. Not
+  tested: whether the moved chat can still see the old project's Sources and memory.
 
 ## Verified capabilities
 
@@ -186,6 +225,14 @@ Each line: capability, then what shows that it works.
   so Save appears at once), and save. After a reload the textbox's SHA-256 matches the file's.
   For a small change this avoids replacing the
   whole text.
+
+- Installing the instructions in a new, empty project by paste (2026-12-04): put the file
+  text without its final newline on the clipboard (`pbcopy`, UTF-8 locale), click the
+  "Instructions" textbox, press `cmd+v` with `computer` `key`. A real paste shows Save at once
+  and types nothing by hand. Check the textbox's SHA-256 before Save, then again after a
+  reload: both matched the file (6,329 characters).
+- Uploading Sources: the "Sources" tab has a hidden file input beside "Add sources";
+  `file_upload` on it with four `.md` files listed all four after a reload (2026-12-04).
 
 - Reading roles, message IDs and turn state with the snippet above: every message comes
   back with its own UUID, its role and its state. Reading `[data-conversation-role]` as the
