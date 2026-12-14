@@ -1,6 +1,6 @@
 ---
 name: threeway
-description: Use when the user wants ChatGPT in the loop on a problem in one of their repos — "three-way this", "bring in ChatGPT", "ask ChatGPT", "start a three-way", or the threeway commands (start, check, go, ready, review, status, close) in a session that has a threeway chat open. The user talks to ChatGPT in a ChatGPT project chat; Claude opens the chat with evidence, lists ChatGPT's structured requests for the user's batch approval, runs them (investigations, isolated experiments), saves ChatGPT's handoffs, and posts review rounds back. Pull-based, driven only by the user's messages in the Claude chat. Needs Claude in Chrome. Not for asking ChatGPT a one-off question with no repo work behind it.
+description: Use when the user wants ChatGPT in the loop on a repo problem ("three-way this", "bring in ChatGPT") or runs threeway commands (start, check, go, ready, review, status, close). Opens the chat, runs approved requests, posts reviews. Needs Claude in Chrome. Not for one-off questions.
 ---
 
 # threeway

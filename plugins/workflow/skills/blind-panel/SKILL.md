@@ -1,6 +1,6 @@
 ---
 name: blind-panel
-description: Use when the user asks for blind reviewers on a spec, plan, design, script or finished change ("send blind reviewers", "get three blind reviewers", "have blind reviewers check the plan", "see what they agree on", "do a quadruple check", "look for blind assumptions", "what did the original agent assume or make up?", "make sure it didn't change more than it needed to"). Runs one panel per artifact as one ultracode Workflow and returns an agreement table. Not for a correctness review of a code diff (use code-review), UI breakage (use ui-suite:break-ui), 3D models (use models:break-models), the leak review before a public push (use workflow:publish-public), or a second round on an artifact that already had its panel.
+description: Use when the user asks for blind reviewers on a spec, plan, design or change ("send blind reviewers", "quadruple check", "what did the agent assume?"). One Workflow runs a panel per artifact and returns an agreement table. Not for code diffs (code-review).
 ---
 
 # Blind panel

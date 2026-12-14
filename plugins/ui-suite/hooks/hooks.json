@@ -59,12 +59,18 @@
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/break-gate.py\"",
             "timeout": 10,
             "statusMessage": "break gate"
-          },
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__.*Claude_Browser__(preview_start|navigate)|mcp__.*__browser_navigate|mcp__claude-in-chrome__navigate",
+        "hooks": [
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/point-gate.py\"",
-            "timeout": 10,
-            "statusMessage": "point gate"
+            "timeout": 10
           }
         ]
       }

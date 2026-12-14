@@ -105,7 +105,6 @@ Two switches add stricter checks to the two model gates. Both are off by default
 Three guards trim waste and risk in agent work:
 
 - Hook `big-read-guard`: denies a full Read of a code file over 800 lines. Pass `offset` or `limit` to read part of it.
-- Hook `pre-explore-guard`: tells an Explore agent to use Grep and Glob for a directed search.
 - Hook `test-edit-gate`: denies a subagent's first edit to an existing test file, so it must retry on purpose.
 
 ## Plan and build with checks
@@ -135,7 +134,7 @@ Long work outlives one session. Pick it back up without re-explaining.
 - `workflow:publish-public`: check a private repo for leaks and stage a public release. It runs the repo's build and tests first, so a failing one stops the run before the paid leak review. It never pushes by itself.
 - Hook `name-lint`: warns when your name or email is about to enter a file that gets published. It stays silent until you build the `publish-public` config folder (see "Set up publish-public" in [REFERENCE.md](REFERENCE.md)).
 - Hook `hooks-bypass-gate`: in a repo with tracked git hooks (`.githooks/`), denies a command that skips them, such as `--no-verify`.
-- Hook `pre-push-confirm-main`: asks you before a `git push` to `main` or `master` (a command that starts with `git push`).
+- Hook `pre-push-confirm-main`: asks you before a `git push` to `main` or `master`, in any part of a compound command (`cd repo && git push origin main`). A branch that only contains the word, such as `feature/main-nav`, does not count.
 - Hook `abs-path-lint`: warns when an edit writes a home-folder path into a file; write a repo-relative path instead.
 
 ## Reference

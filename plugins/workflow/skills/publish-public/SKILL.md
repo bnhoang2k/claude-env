@@ -57,8 +57,10 @@ The first line shows the seed. To repeat a run with the same plants, add `--seed
 ## Push rules
 
 - Only a pass may be pushed.
-- Ask the user at that moment. Quote the last line of the report. Wait for a clear yes.
+- Before asking, check the release notes: `node "${CLAUDE_PLUGIN_ROOT}/skills/publish-public/scripts/release-notes.mjs" <privateRepo> <version>`. It reads the `## <version>` section of `CHANGELOG.md`, which must start with an `### In plain words` list: 2-5 short bullets that say what changed for the person using it, with no code words. If it fails, write that section, commit it in the private repo, and run the publish tool again.
+- Ask the user at that moment, for the push and the GitHub release together. Quote the last line of the report and the "In plain words" list. Wait for a clear yes.
 - Push with: `git -C <clone> push origin main v<version>`
+- Then create the GitHub release, so people who click the tag see what changed: write the script's output to a temp file and run `gh release create v<version> --repo <publicRemote> --title v<version> --notes-file <file>`.
 - The pre-push hook checks the stamps, the messages, the identity, the ref names, and that a new release commit on main travels with its tag. A refusal is final.
 - If the user says no, or the hook refuses a push, run `node "${CLAUDE_PLUGIN_ROOT}/skills/publish-public/scripts/publish.mjs" <privateRepo> --unstage`. It drops the staged commits, the tag and their stamps. It keeps what the remote already has. Then run the tool again.
 - Never use `--no-verify`.

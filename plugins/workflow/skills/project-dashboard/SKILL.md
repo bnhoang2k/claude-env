@@ -1,6 +1,6 @@
 ---
 name: project-dashboard
-description: Use when the repo has a .claude-dashboards.json or .claude-dashboard.json at its root (or the session start hint names a live dashboard), or when the owner asks to set up a dashboard for a project or a big plan, or to report progress to one. Tells an agent how to find the dashboard, claim a task, report at meaningful moments, attach evidence, hand over, finish, and keep working offline. Not for building the dashboard page itself.
+description: Use when the repo has a .claude-dashboards.json or .claude-dashboard.json at its root, the session hint names a live dashboard, or the owner asks to set one up or report progress to it. Covers claiming tasks, reporting, evidence, offline work. Not for building the page.
 ---
 
 # Project dashboard

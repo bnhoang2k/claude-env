@@ -1,6 +1,6 @@
 ---
 name: gestures
-description: Use when the user moves something by hand and it does not follow. Signs - "it teleports around", "I just want to click and drag and drop", a slider or knob that jumps on click instead of following the pointer, something that should be grabbed, flicked, lifted or swiped away, a sheet or drawer, drag-to-reorder, a fling that should land where it was heading. Covers 1:1 tracking while held, a release that keeps the hand's speed, dismiss on distance or speed, and catching motion mid-way. Any platform.
+description: "Use when something moved by hand does not follow: it \"teleports\", a slider jumps on click, or the user wants to grab, flick, swipe away, reorder, or drag a sheet or drawer. Covers 1:1 tracking, release speed, dismiss rules and catching motion mid-way. Any platform."
 ---
 
 # Gestures

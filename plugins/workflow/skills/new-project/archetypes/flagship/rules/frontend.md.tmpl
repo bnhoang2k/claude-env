@@ -1,0 +1,12 @@
+---
+paths:
+  - "frontend/src/**/*.tsx"
+---
+<!-- fill: set `paths:` to this project's component glob. -->
+
+# Frontend rules ({{FRONTEND_STACK}})
+
+- Strict TypeScript. No `any` without a `// reason: ...` comment.
+- Server state goes through a query/cache library. No raw `useEffect` plus `fetch`.
+- Functional components with hooks. No class components.
+- UI system: see the `## UI system` block in `DESIGN.md`. The ui-lock lint bans raw values and raw controls outside their homes.

@@ -1,6 +1,6 @@
 ---
 name: anatomy-reveal
-description: Build any physical object (a product, a tool, furniture, an instrument, a shoe, a vehicle, a piece of jewellery, kitchenware, a toy, even a fruit or a flower) as a crafted isometric "anatomy" figure made of many small convex parts, then turn it into (1) an interactive dissection page you can drag, turn and take apart, and (2) a product-reveal film (MP4, 9:16, 4:5, 1:1 or 16:9, 30 fps, motion blur, white paper look, 10 s by default, any length from 3 to 60 s). The film tumbles in, whips to macro shots of the object's details, shows one feature working, explodes into its parts and snaps back together for a hero shot. Works from a photo of the object or from just its name. Use it when someone asks for an exploded view, a teardown or dissection drawing, or a product reveal or product motion video of a real physical object. Not for a system, algorithm or idea drawn as a machine (use figures:anatomy), a quick in-chat explanation (use ui-suite:explain-as-machine) or a plain diagram (use artifact-diagramming).
+description: Use for an exploded view, teardown or product reveal film of a real physical object (product, tool, shoe, instrument). Builds an isometric figure from small parts, an interactive page and an MP4. Not for systems or ideas (use figures:anatomy).
 license: MIT
 compatibility: Node.js 20+, Google Chrome / Chromium / Edge (set CHROME_PATH if it is not found), ffmpeg, ImageMagick 7 (magick). Any agent that can run shell commands and write files.
 ---

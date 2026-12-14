@@ -4,7 +4,7 @@
 # Renders an archetype from the archetypes/ folder next to this script into <target_dir>:
 #   - substitutes every {{UPPER_SNAKE}} token with the value from params.json
 #   - *.tmpl files lose the .tmpl suffix; gitignore.tmpl -> .gitignore;
-#     CLAUDE.md.tmpl -> CLAUDE.md at target root; flagship agents/hooks/settings
+#     CLAUDE.md.tmpl -> CLAUDE.md at target root; flagship agents/rules/settings
 #     land under .claude/;
 #     brain Phases-CLAUDE.md -> Phases/CLAUDE.md
 #   - exit 2 if any {{TOKEN}} in the sources has no key in params.json
@@ -67,7 +67,7 @@ dest_for() {
     flagship/sector-CLAUDE.md.tmpl)      echo "docs/sector-CLAUDE.md.example" ;;
     flagship/settings.json.tmpl)         echo ".claude/settings.json" ;;
     flagship/agents/*.tmpl)              echo ".claude/agents/$(basename "${rel%.tmpl}")" ;;
-    flagship/hooks/*)                    echo ".claude/hooks/$(basename "$rel")" ;;
+    flagship/rules/*)                    echo ".claude/rules/$(basename "${rel%.tmpl}")" ;;
     brain/CLAUDE.md.tmpl)                echo "CLAUDE.md" ;;
     brain/Phases-CLAUDE.md)              echo "Phases/CLAUDE.md" ;;
     brain/*)                             echo "$rel" ;;

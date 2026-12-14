@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
-"""Stop and PreToolUse (matcher: AskUserQuestion) hook: point at the page instead of describing it.
+"""PostToolUse (page-opening browser tools) and PreToolUse (AskUserQuestion) hook: point at the
+page instead of describing it.
 
 Why it exists: a reply that describes parts of a page in words makes the reader map those words
 onto the screen. Lettered rings on the page let the reply say "A" and "B", and let the reader
 answer with a letter.
 
-While a page of the user's own (a local dev host, a .test host or a claude.ai artifact; a
-third-party site does not count) is open in a browser (the built-in pane, Playwright or Chrome) and in use (a
-browser tool ran in this turn or the two before it, and the last one did not close a tab), a reply or a
-question that names two or more parts of a screen (button, card, sidebar, "top left", ...) is
-held when nothing was ringed with scripts/point.js during that turn. It is held once: at Stop,
-stop_hook_active lets the second try through; a question goes through when the turn already
-holds an earlier question. So a reply that is not about the page costs one re-send.
+When a browser tool opens a page of the user's own (a local dev host, a .test host or a claude.ai
+artifact; a third-party site or a file:// page does not count), the hook adds a short reminder to
+ring parts before naming them. Replies are never held: a Stop hook runs after the reply is on
+screen, so a hold there made Claude send the same reply twice.
+
+A question is different: it is checked before the user sees it. While a page of the user's own is
+open and in use (a browser tool ran in this turn or the two before it, and the last one did not
+close a tab), a question that names two or more parts of a screen (button, card, sidebar, "top
+left", ...) is denied when nothing was ringed with scripts/point.js during that turn. A question
+goes through when the turn already holds an earlier question.
 
 Rings that crowd are held the same way: a box ringed with the boxes inside it hides one tag
 behind another, and a ring off screen or inside a scroll box points at nothing. point.js ends
-its line with "| Problems: ..." for those; when the turn's last ring call returned one, the reply
-or question is held until the rings are fixed and mark() runs clean.
+its line with "| Problems: ..." for those; when the turn's last ring call returned one, the
+question is held until the rings are fixed and mark() runs clean.
 
 Words inside code (backticks or fenced blocks) do not count. The user can write "skip point"
 in a message to bypass. Any error lets the reply or question through.
@@ -210,10 +214,40 @@ def decide(page_open, turn, text, *, asking=False, tool_use_id="", user_text="",
             "using SendUserFile. If this is not about the page, send it again unchanged.")
 
 
+def nudge_for(tool_name, tool_input):
+    """The reminder to send after a page-opening call, or None.
+
+    A reply is already on screen when a Stop hook runs, so holding it there makes Claude send
+    the same reply twice; most held replies were re-sent unchanged.
+    The reminder comes when the user's own page opens instead, before any reply is written."""
+    if not PAGE_OPEN.search(tool_name or ""):
+        return None
+    url = str((tool_input or {}).get("url", ""))
+    if url in ("back", "forward") or url.startswith("file:"):
+        return None
+    if url.startswith("http") and not is_own_url(url):
+        return None
+    return (f"A page of the user's is open beside the chat. When a reply or question names parts "
+            "of it (a button, a card, the sidebar), ring them first and call them by letter: "
+            f"paste {SCRIPT} into the browser's javascript tool once (Playwright: browser_evaluate "
+            "as `async () => <file>`), then `await __point.mark({A: 'visible text', B: {selector: "
+            "'.css'}})` and check the line ends in \"| Clean\". For three or more parts use "
+            "`await __point.review([{note: 'what changed', selector: '.css'}])`. A reply that is "
+            "not about the page needs no rings.")
+
+
 def main():
     try:
         data = json.load(sys.stdin)
         event = data.get("hook_event_name") or ("PreToolUse" if data.get("tool_name") else "Stop")
+        if event == "Stop":
+            sys.exit(0)  # never hold a reply that is already on screen (see nudge_for)
+        if event == "PostToolUse":
+            note = nudge_for(str(data.get("tool_name") or ""), data.get("tool_input"))
+            if note:
+                print(json.dumps({"hookSpecificOutput": {
+                    "hookEventName": "PostToolUse", "additionalContext": note}}))
+            sys.exit(0)
         asking = event == "PreToolUse"
         if asking and data.get("tool_name") != ASK:
             sys.exit(0)

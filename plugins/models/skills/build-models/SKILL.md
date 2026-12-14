@@ -1,6 +1,6 @@
 ---
 name: build-models
-description: Use when the user asks you to make, build, model, create or generate a 3D model, prop, furniture, character, tree, piece or .glb/.blend asset, in any project. Asks first whether to build it in Blender through model-kit, then follows `model-kit guide`. Not for 2D art, icons, CSS or SVG, and not for checking a model that already exists (use models:break-models).
+description: Use when asked to make, build or generate a 3D model, prop, furniture, character or .glb/.blend asset. Asks first whether to build it in Blender through model-kit, then follows `model-kit guide`. Not for 2D art or checking a model (use models:break-models).
 ---
 
 # Build 3D models: ask first

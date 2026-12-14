@@ -1,0 +1,13 @@
+---
+paths:
+  - "src/core/**/*.py"
+---
+<!-- fill: set `paths:` to this project's pure/core layer glob. Claude Code loads this file only when it reads a matching file. -->
+
+# Core layer rules
+
+- Architecture boundary: {{ARCHITECTURE_BOUNDARY}}. No import may cross it the wrong way.
+- No file I/O, network, subprocess or environment reads. If core needs config, pass it in.
+- No `print()`. Log at the boundary, not in core.
+- Type everything. `{{TYPECHECK_CMD}}` must pass.
+- Core tests are required and run with no external dependencies.

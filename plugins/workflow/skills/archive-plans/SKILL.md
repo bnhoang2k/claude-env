@@ -1,6 +1,6 @@
 ---
 name: archive-plans
-description: Use immediately after completing any task that had a spec or plan, when finishing a development branch, or when the user says a phase/version/campaign is done. Moves the spec and plan into the brain repo's Archive and writes the human-readable record. Non-negotiable — every completed task, no exceptions.
+description: Use after every task that had a spec or plan, when finishing a development branch, or when the user says a phase/version/campaign is done. Moves the spec and plan into the brain repo's Archive and writes the human-readable record.
 ---
 
 ## Archive Completed Plans & Specs
@@ -11,7 +11,7 @@ Layout: specs, plans and their archive live in `<Brain>/Planning/{specs,plans,Ar
 
 With no notes repo, keep specs and plans in the project and move finished ones into `Archive/`. `workflow:new-project` scaffolds that layout, or a full notes repo. For a repo you publish with `workflow:publish-public`, use a notes repo instead: that skill refuses a twin repo that has a `docs/` folder.
 
-After completing any task that had a spec or plan:
+After a task that had a spec or plan:
 
 ### 1. Archive the spec and plan
 
@@ -20,8 +20,8 @@ After completing any task that had a spec or plan:
 - Both files stay in git history. Brain repos have no `.claudeignore` — archived specs
   and plans remain visible to Claude for future lookups.
 
-**No completed spec or plan should ever remain in the active directories.** The active
-folders should only contain work that is in-progress or not yet started.
+No completed spec or plan stays in the active directories. The active
+folders hold only work that is in progress or not yet started.
 
 ### 2. Write the human-readable record
 
@@ -34,5 +34,3 @@ For research-driven work (bug investigations, algorithm surveys, design explorat
 the spec still gets archived, but the brain's research index is the primary record.
 A version doc only gets written if the research produced a shippable unit — otherwise
 the research index alone is sufficient.
-
-This is non-negotiable. Every task, no excuse.

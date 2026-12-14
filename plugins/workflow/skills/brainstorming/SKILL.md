@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation)."
+description: "Use when a feature, component, plan or non-software project (a talk, a business, a renovation) has an unsettled goal or approach. Not for clear requests or small fixes."
 ---
 
 # Brainstorming
@@ -23,7 +23,7 @@ why?
   blue"). This is a quick, clear task. Do it, and say what you did.
 - **Something non-trivial is missing.** Start the conversation.
 
-Before you start implementing, you must, in order:
+Before you start implementing, do these in order:
 
 1. Lay out the approaches in a message of their own, and have your
    human partner pick one (see Lay out the approaches).

@@ -1,6 +1,6 @@
 ---
 name: taste
-description: "Use when the user says /ui-suite:taste, \"add to taste\", \"remember I like/hate this look\", shares a design link or screenshot as inspiration, says they are bored of the look or want overdrive, asks to harvest or collect the UI corrections from a session, asks to distill or prune their taste, or asks what is in their taste file. Edits the user's live taste folder, ~/.claude/taste/ (seeded from the ui-suite:ui-taste starter), and nothing else."
+description: "Use when the user says /ui-suite:taste, \"add to taste\", \"remember I like/hate this look\", shares a design link or screenshot as inspiration, is bored of the look or wants overdrive, or asks to harvest, distill, prune or list their taste. Edits the live taste folder, ~/.claude/taste/, and nothing else."
 ---
 
 # /ui-suite:taste: edit the user's UI taste reference
@@ -144,5 +144,5 @@ Run it when 10 or more entries have arrived since the last distill marker (see "
 1. Run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/check_taste.py" ~/.claude/taste`. It must print PASS. On FAIL, fix the cause first.
    - On a payload-budget FAIL or WARN, propose `/ui-suite:taste distill` to the user. Never trim principle text in place to make room. Rebuild, do not rewrite.
 2. Do not reload anything. The hook and the ui-taste skill read `~/.claude/taste/` fresh.
-3. Do not commit or push. If the user keeps `~/.claude/taste` under version control, their own rules say how.
+3. Do not push. Ask before any push.
 4. Reply with the entry as written and its location, for example `principle 2` or `my-app DESIGN.md -> UI taste`. The `ui-taste-inject` hook picks up the change on the next design call in any session.

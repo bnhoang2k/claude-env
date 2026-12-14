@@ -1,6 +1,6 @@
 ---
 name: llm-pipeline-spike
-description: Use when about to change or trust a prompt, schema, template or parser on a pipeline whose model output is graded (a local 9B model, a hosted model, any future one), or when the user in that setting asks to spike a fix, to try other wordings of an instruction, whether a fix overfits, what the run missed besides what it flagged, or whether a failure comes from the prompt, the server or the model. Not for visual, taste or motion spikes judged by eye (use ui-suite:ui-taste), not for hardcoded counts in UI kits, and not for literature research (use anthropic-skills:deep-research).
+description: Use before changing or trusting a prompt, schema or parser on a pipeline with graded model output, or when asked to spike a fix, try other wordings, check overfit, or find if a failure is from the prompt, server or model. Not for visual spikes (ui-suite:ui-taste).
 ---
 
 # LLM pipeline spike

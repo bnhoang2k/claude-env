@@ -40,6 +40,14 @@ deliverable needs them; split only where a reviewer could meaningfully
 reject one task while approving its neighbor. Each task ends with an
 independently testable deliverable.
 
+## Files Blocks
+
+Anchor each **Files:** entry on the file name plus a symbol, never a line number: lines move
+while earlier tasks edit the same file. When a target has no symbol, use a short unique grep
+string. Note name collisions ("also modified by the task that adds the cache"), because the wave graph in
+`workflow:workflow-fanout-budget` is read off these blocks. Each task names its test suites
+instead of `make test`.
+
 ## Step Granularity
 
 **Each step is one action with a checkable result:**
@@ -51,12 +59,12 @@ independently testable deliverable.
 
 ## Plan Document Header
 
-**Every plan MUST start with this header:**
+Start every plan with this header:
 
 ```markdown
 # [Feature Name] Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use workflow:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Use workflow:subagent-driven-development to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** [One sentence describing what this builds]
 
@@ -96,7 +104,7 @@ owns the code, in that task's own step style.]
 
 **Files:**
 - Create: `exact/path/to/file.py`
-- Modify: `exact/path/to/existing.py:123-145`
+- Modify: `exact/path/to/existing.py` (`function_name`; or a short unique grep string when there is no symbol; add "also modified by the task that adds the cache" when another task edits the same file)
 - Test: `tests/exact/path/to/test.py`
 
 **Interfaces:**
@@ -197,4 +205,4 @@ Subagent-driven development is the only way a plan runs: a fresh subagent
 implements each task and a fresh reviewer checks it before the next one
 starts, then a whole-branch review at the end.
 
-- **REQUIRED SUB-SKILL:** Use workflow:subagent-driven-development
+- Next skill: workflow:subagent-driven-development

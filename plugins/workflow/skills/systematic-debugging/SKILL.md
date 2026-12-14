@@ -1,53 +1,29 @@
 ---
 name: systematic-debugging
-description: Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
+description: Use when a bug's root cause is not known, or a fix already failed.
 ---
 
 # Systematic Debugging
 
 ## Overview
 
-**Core principle:** ALWAYS find root cause before attempting fixes. Symptom fixes are failure.
-
-**Violating the letter of this process is violating the spirit of debugging.**
-
-## The Iron Law
-
-```
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
-```
-
-If you haven't completed Phase 1, you cannot propose fixes.
+Find the root cause before you attempt a fix. A fix for a symptom leaves the bug in place.
+Do not propose a fix until Phase 1 is done.
 
 ## When to Use
 
-Use for ANY technical issue:
-- Test failures
-- Bugs in production
-- Unexpected behavior
-- Performance problems
-- Build failures
-- Integration issues
-
-**Use this ESPECIALLY when:**
-- Under time pressure (emergencies make guessing tempting)
-- "Just one quick fix" seems obvious
-- You've already tried multiple fixes
-- Previous fix didn't work
-- You don't fully understand the issue
-
-**Don't skip when:**
-- Issue seems simple (simple bugs have root causes too)
-- You're in a hurry (rushing guarantees rework)
-- Manager wants it fixed NOW (systematic is faster than thrashing)
+Use for a technical issue whose cause you do not know yet: test failures, bugs in
+production, unexpected behavior, performance problems, build failures, integration issues.
+Use it also when a fix already failed or you do not fully understand the issue. A bug with a
+known cause and a clear repro is a direct fix, not this skill.
 
 ## The Four Phases
 
-You MUST complete each phase before proceeding to the next.
+Complete each phase before the next.
 
 ### Phase 1: Root Cause Investigation
 
-**BEFORE attempting ANY fix:**
+**Before attempting a fix:**
 
 1. **Read Error Messages Carefully**
    - Don't skip past errors or warnings
@@ -69,11 +45,11 @@ You MUST complete each phase before proceeding to the next.
 
 4. **Gather Evidence in Multi-Component Systems**
 
-   **WHEN system has multiple components (CI → build → signing, API → service → database):**
+   **When the system has multiple components (CI → build → signing, API → service → database):**
 
-   **BEFORE proposing fixes, add diagnostic instrumentation:**
+   **Before proposing fixes, add diagnostic instrumentation:**
    ```
-   For EACH component boundary:
+   For each component boundary:
      - Log what data enters component
      - Log what data exits component
      - Verify environment/config propagation
@@ -107,7 +83,7 @@ You MUST complete each phase before proceeding to the next.
 
 5. **Trace Data Flow**
 
-   **WHEN error is deep in call stack:**
+   **When the error is deep in the call stack:**
 
    See `root-cause-tracing.md` in this directory for the complete backward tracing technique.
 
@@ -126,7 +102,7 @@ You MUST complete each phase before proceeding to the next.
    - What works that's similar to what's broken?
 
 2. **Compare Against References**
-   - If implementing pattern, read reference implementation COMPLETELY
+   - If implementing pattern, read the reference implementation completely
    - Don't skim - read every line
    - Understand the pattern fully before applying
 
@@ -150,14 +126,14 @@ You MUST complete each phase before proceeding to the next.
    - Be specific, not vague
 
 2. **Test Minimally**
-   - Make the SMALLEST possible change to test hypothesis
+   - Make the smallest possible change to test hypothesis
    - One variable at a time
    - Don't fix multiple things at once
 
 3. **Verify Before Continuing**
    - Did it work? Yes → Phase 4
-   - Didn't work? Form NEW hypothesis
-   - DON'T add more fixes on top
+   - Didn't work? Form a new hypothesis
+   - Do not add more fixes on top
 
 4. **When You Don't Know**
    - Say "I don't understand X"
@@ -173,12 +149,12 @@ You MUST complete each phase before proceeding to the next.
    - Simplest possible reproduction
    - Automated test if possible
    - One-off test script if no framework
-   - MUST have before fixing
+   - Write it before the fix
    - Use the `workflow:behavior-tests` skill for writing proper tests
 
 2. **Implement Single Fix**
    - Address the root cause identified
-   - ONE change at a time
+   - One change at a time
    - No "while I'm here" improvements
    - No bundled refactoring
 
@@ -188,71 +164,37 @@ You MUST complete each phase before proceeding to the next.
    - Issue actually resolved?
    - Show fresh test output before saying it is fixed
 
-4. **If Fix Doesn't Work**
-   - STOP
-   - Count: How many fixes have you tried?
-   - If < 3: Return to Phase 1, re-analyze with new information
-   - **If ≥ 3: STOP and question the architecture (step 5 below)**
-   - DON'T attempt Fix #4 without architectural discussion
+4. **If the Fix Doesn't Work**
+   - Count how many fixes you have tried.
+   - After 1 failed fix: return to Phase 1 and re-analyze with the new information.
+   - After 2 failed fixes: stop. Write a plan with `workflow:writing-plans` and re-enter through
+     `workflow:subagent-driven-development`.
 
-5. **If 3+ Fixes Failed: Question Architecture**
+5. **If 2 Fixes Failed: Question the Architecture**
 
-   **Pattern indicating architectural problem:**
-   - Each fix reveals new shared state/coupling/problem in different place
-   - Fixes require "massive refactoring" to implement
+   **Signs of an architectural problem:**
+   - Each fix reveals new shared state, coupling or a problem in a different place
+   - Fixes need "massive refactoring" to implement
    - Each fix creates new symptoms elsewhere
 
-   **STOP and question fundamentals:**
+   **Questions for the plan:**
    - Is this pattern fundamentally sound?
-   - Are we "sticking with it through sheer inertia"?
-   - Should we refactor architecture vs. continue fixing symptoms?
+   - Are we sticking with it through inertia?
+   - Should we refactor the architecture instead of fixing symptoms?
 
-   **Discuss with your human partner before attempting more fixes**
+   This is not a failed hypothesis. It is a wrong architecture, and the plan should say so.
 
-   This is NOT a failed hypothesis - this is a wrong architecture.
+## Signals You Are Guessing
 
-## Red Flags - STOP and Follow Process
-
-If you catch yourself thinking:
+Return to Phase 1 when you think any of these:
 - "Quick fix for now, investigate later"
-- "Just try changing X and see if it works"
+- "Just try changing X and see"
 - "Add multiple changes, run tests"
-- "Skip the test, I'll manually verify"
-- "It's probably X, let me fix that"
 - "I don't fully understand but this might work"
-- "Pattern says X but I'll adapt it differently"
-- "Here are the main problems: [lists fixes without investigation]"
-- Proposing solutions before tracing data flow
-- **"One more fix attempt" (when already tried 2+)**
-- **Each fix reveals new problem in different place**
+- Each fix reveals a new problem in a different place
 
-**ALL of these mean: STOP. Return to Phase 1.**
-
-**If 3+ fixes failed:** Question the architecture (see Phase 4.5)
-
-## your human partner's Signals You're Doing It Wrong
-
-**Watch for these redirections:**
-- "Is that not happening?" - You assumed without verifying
-- "Will it show us...?" - You should have added evidence gathering
-- "Stop guessing" - You're proposing fixes without understanding
-- "Ultra-think this" - Question fundamentals, not just symptoms
-- "We're stuck?" (frustrated) - Your approach isn't working
-
-**When you see these:** STOP. Return to Phase 1.
-
-## Common Rationalizations
-
-| Excuse | Reality |
-|--------|---------|
-| "Issue is simple, don't need process" | Simple issues have root causes too. Process is fast for simple bugs. |
-| "Emergency, no time for process" | Systematic debugging is FASTER than guess-and-check thrashing. |
-| "Just try this first, then investigate" | First fix sets the pattern. Do it right from the start. |
-| "I'll write test after confirming fix works" | Untested fixes don't stick. Test first proves it. |
-| "Multiple fixes at once saves time" | Can't isolate what worked. Causes new bugs. |
-| "Reference too long, I'll adapt the pattern" | Partial understanding guarantees bugs. Read it completely. |
-| "I see the problem, let me fix it" | Seeing symptoms ≠ understanding root cause. |
-| "One more fix attempt" (after 2+ failures) | 3+ failures = architectural problem. Question pattern, don't fix again. |
+Return to Phase 1 also when your human partner says "Is that not happening?" (you assumed
+without verifying), "Will it show us...?" (add evidence gathering), or "Stop guessing".
 
 ## Quick Reference
 
@@ -272,7 +214,7 @@ If systematic investigation reveals issue is truly environmental, timing-depende
 3. Implement appropriate handling (retry, timeout, error message)
 4. Add monitoring/logging for future investigation
 
-**But:** 95% of "no root cause" cases are incomplete investigation.
+**But:** most "no root cause" cases are incomplete investigation.
 
 ## Supporting Techniques
 

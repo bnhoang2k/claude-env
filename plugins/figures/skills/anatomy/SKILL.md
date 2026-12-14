@@ -1,6 +1,6 @@
 ---
 name: anatomy
-description: Use when someone asks for a finished, publishable technical figure — an isometric illustration, an interactive explainer, a "Linear-style" or "premium" technical drawing, or a figure for docs, a README, a blog post, a landing page or an article — that shows how a system, algorithm or component works as a real physical machine (a test rig, a dial gauge, a lock, a plotter). Framework-free SVG/HTML or React/Next.js, with optional WebGL shaders. Not for a quick in-conversation concept explanation (use ui-suite:explain-as-machine), a plain flow or architecture diagram (use artifact-diagramming), or an exploded view or reveal film of a real product (use figures:anatomy-reveal).
+description: "Use for a finished technical figure for docs, a README or a landing page: an isometric illustration or interactive explainer of how a system or algorithm works as a physical machine. Not for chat explanations (ui-suite:explain-as-machine) or real products (figures:anatomy-reveal)."
 ---
 
 # Anatomy

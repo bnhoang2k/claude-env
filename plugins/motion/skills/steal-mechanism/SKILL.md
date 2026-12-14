@@ -1,6 +1,6 @@
 ---
 name: steal-mechanism
-description: Use when the user likes a page, clip or site for how it moves and wants that motion studied and rebuilt ("steal the mechanism", "rebuild this motion", "add this to motion-kit", "make a bar page from this"), when bar pages graded Close need a fix run, or when a graded bar page is ready to enter motion-kit.
+description: Use when the user likes how a page, clip or site moves and wants it studied and rebuilt ("steal the mechanism", "rebuild this motion", "add this to motion-kit"), when bar pages graded Close need a fix run, or when a graded bar page is ready to enter motion-kit.
 ---
 
 # Steal the mechanism

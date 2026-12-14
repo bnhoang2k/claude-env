@@ -1,6 +1,6 @@
 ---
 name: overnight
-description: Use when the user says they are going to sleep or away for hours and wants work to keep running unattended — "run overnight", "I'm going to sleep", "work while I'm gone", "/overnight". Works alone or under a babysitter. Keeps executing a detailed plan without stopping; sets the unattended rules (no push, no questions, reversible work only); writes down every ambiguous or urgent item in one morning review file as the work goes; and ends by running the handoff skill and saving that prompt in the same file. Not for a single long command (just run it in the background) and not for a status check (use workflow:where-are-we).
+description: "Use when the user is going to sleep or away for hours and wants work to continue (\"run overnight\", \"I'm going to sleep\"). Keeps executing the plan: no push, no questions, reversible work only; logs open items in a morning file; ends with a handoff. Not for status (workflow:where-are-we)."
 ---
 
 # Overnight

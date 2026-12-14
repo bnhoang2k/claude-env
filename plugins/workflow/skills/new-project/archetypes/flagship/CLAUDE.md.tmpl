@@ -74,6 +74,11 @@ After multi-file changes, run a build before declaring completion — even when 
 <!-- fill: if this project has a green-gate pre-push hook (blocks push on red suite), describe it here:
      what it runs, how it's enabled, and how to bypass deliberately. -->
 
+## Before a push
+
+- If this change moved a fact that CLAUDE.md, MEMORY.md or `.claude/agent-memory/` states, update it in the same push.
+- If a principle in the brain spec changed, change the matching code rule in this file too.
+
 ## Where things live
 
 - **Backend code:** <!-- fill: top-level source path --> {{PROJECT_PATH}}/<!-- fill -->

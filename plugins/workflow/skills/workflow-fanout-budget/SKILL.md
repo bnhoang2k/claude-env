@@ -1,13 +1,13 @@
 ---
 name: workflow-fanout-budget
-description: Use before authoring or launching any multi-agent fan-out — a Workflow script, a parallel()/pipeline() stage, a batch of subagent spawns, or an SDD implementer wave. Holds the launch checklist (worst-case statement, slice caps, the TIERS block, wave planning, the Condense stage, watching children), how nested fan-outs multiply invisibly, when a barrier beats a pipeline, and the incidents behind the caps. The caps are stated in the skill itself.
+description: Use before authoring or launching any multi-agent fan-out: a Workflow script, a parallel() or pipeline() stage, a batch of subagent spawns, or an implementer wave. Holds the launch checklist, the caps, how nested fan-outs multiply, and when a barrier beats a pipeline.
 ---
 
 # Counting a fan-out before you launch it
 
-The caps: at most 10 units AND at most 30 agents per stage, and about 15 units for an ordinary
+The caps: at most 10 units and at most 30 agents per stage, and about 15 units for an ordinary
 workflow (25–30 for a deliberately thorough audit). A unit is an agent weighted by model:
-fable 2.5, opus 1, sonnet 0.5, haiku 0.1. If the user keeps a rules file with different caps,
+fable 2, opus 1, sonnet 0.5, haiku 0.1. If the user keeps a rules file with different caps,
 follow it. This skill holds the launch checklist, the *why*, and the tradeoffs.
 
 The **tiering tell** used below: a stage is *reasoning* work (judging, synthesis, deciding,
@@ -52,13 +52,25 @@ formatting, pings) and gets a cheap one. Pick the tier by the stage's shape, not
 
 | Model | Weight | Why |
 |---|---|---|
-| fable | 2.5 | 2.5× Opus per token. Needs the user's approval anyway. |
+| fable | 2 | 2× Opus per token. Needs the user's approval anyway. |
 | opus | 1 | The baseline. Slowest and most tokens per task. |
 | sonnet | 0.5 | Half Opus per token. |
 | haiku | 0.1 | 1/40 of Opus per token, weighted at 1/10 (see the per-stage cap below). |
 
-Prices: Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50, Fable 5.1 $10/$50 per MTok
+Prices: Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50, Fable 5.2 $8/$40 per MTok
 in/out (from the claude-api skill). Re-derive the weights when the prices move.
+
+Model tiers by role:
+
+- Opus writes specs and plans, does the one code review per task, debugs after a failed fix,
+  and runs models:break-models and models:break-scene.
+- Sonnet is the default for everything after a plan: implementers, fix rounds, ui-suite:break-ui.
+- Haiku does mechanical work.
+- A plan or chunk driver session runs sonnet when the plan names every file, symbol, step and
+  test, and opus when the chunk still holds design or port judgment. Pass `model` when
+  starting it.
+- Set `effort` on a dispatch when the pinned model differs from the session's. A subagent
+  pinned to another model does not inherit the session effort.
 
 Strongest tier for brainstorming, AR, adversarial review, plan-writing and Condense: review
 strength catches shipped bugs; implementer strength doesn't. Haiku is for mechanical work —
@@ -68,7 +80,7 @@ file moves, formatting, lint fixes, doc shuffles.
 
 Derive the wave plan from the plan's per-task `**Files:**` blocks — `workflow:writing-plans` already
 requires Create/Modify paths per task, so the dependency graph exists before execution
-starts. Tasks with **disjoint** file sets go out in ONE message and run concurrently. Tasks
+starts. Tasks with **disjoint** file sets go out in one message and run concurrently. Tasks
 sharing a file serialize. State the waves in the launch message
 (`wave 1: tasks 1, 8 · then 3 → 4 → 6 → 7, all on server.js`) so a plan that is
 really one shared file is visible as such instead of trickling out one task at a time.
@@ -121,8 +133,8 @@ truncation reads downstream as "we covered everything" when it didn't.
 ## Model tiering waste scales with the fleet
 
 Correctable Opus-on-mechanical-work waste is a tiny share of tokens in single-agent
-work — which is why tiering is a **quality** rule, not a cost rule, there. **That does NOT
-hold inside a fan-out.** A workflow multiplies the tier by the agent count, so the waste scales with the
+work — which is why tiering is a **quality** rule, not a cost rule, there. That does not
+hold inside a fan-out. A workflow multiplies the tier by the agent count, so the waste scales with the
 fleet. Tier by stage shape (the tiering tell above) before spawning, not after.
 
 ## Why the caps exist
@@ -147,7 +159,7 @@ The **per-stage cap** is different: it is hard, and it is not really a preferenc
 parts, and each one guards a different cost.
 
 - **≤10 units** guards spend. Agents are weighted by model (opus 1, sonnet 0.5, haiku 0.1,
-  fable 2.5), because a Haiku agent costs about 1/40 of an Opus agent per token. Ten Opus
+  fable 2), because a Haiku agent costs about 1/40 of an Opus agent per token. Ten Opus
   agents and thirty Haiku agents are not the same bill.
 - **≤30 agents** guards everything the weight does not see. The `Workflow` runtime caps
   concurrency at `min(16, cores−2)` (6 on an 8-core machine), so a big stage queues instead

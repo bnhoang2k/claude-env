@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: Use when the user asks for a picture instead of prose - "diagram", "visual", "show me", "widget", "big pictures, little words", "lay it all out and I'll choose", "so I can just glance and stop reading", "hard to follow". Also use before asking the user to choose between options that differ in how they look or what they produce (designs, sweep results, approaches), before a recap of overnight or workflow results, and when a findings or options explanation has already failed once in prose. Not for a concept with moving parts (use ui-suite:explain-as-machine), a finished figure for docs or a landing page (use figures:anatomy), or a plain flow diagram inside an Artifact page (use artifact-diagramming).
+description: Use when the user asks for a picture instead of prose ("diagram", "show me", "widget", "big pictures, little words", "hard to follow"), before asking them to choose between options that differ in look, or after a prose explanation failed. Not for moving concepts (ui-suite:explain-as-machine).
 ---
 
 # Show me

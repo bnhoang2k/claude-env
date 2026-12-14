@@ -174,6 +174,29 @@ that implementer. Single-file mechanical fixes also take the cheapest tier.
 - Touches multiple files with integration concerns → standard model
 - Requires design judgment or broad codebase understanding → most capable model
 
+## Test gates in subagents
+
+- An implementer runs only the lint check plus the suites it touched, in plain foreground
+  Bash with an explicit `timeout`, never `run_in_background`.
+- The app moves any foreground command to the background after 180 s whatever its `timeout`.
+  Each command must finish in under ~150 s: split long scripts and suites (`-t` subsets, a
+  resumable budget flag) and use no poll loops.
+- While iterating, run only the tests you changed (`-t`); run each touched suite whole once, at
+  the end.
+- The full gates run once, at plan close-out, before the plan's single merge to main. An agent
+  never waits through a full gates run, because its 5-minute cache expires.
+- Put these lines in every implementer prompt.
+- Once means once. After the close-out full run, a later fix re-runs only the failing test
+  plus the suites the fix touches. Re-run the full gates only when the fix changes production
+  code that many suites import, and say why in one line. A handoff's "run the gates again"
+  does not override this.
+
+## After every subagent task
+
+- Diff the production artifact behind any "updated X" claim.
+- Run "pre-existing failure" claims against the base branch.
+- If the task touched version control, check the current branch name before the next write.
+
 ## The Task Loop
 
 **Small same-shape work:** when the plan lists several small edits of the

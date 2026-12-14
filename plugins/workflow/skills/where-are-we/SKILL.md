@@ -1,6 +1,6 @@
 ---
 name: where-are-we
-description: Use when the user asks for status in the middle of a session or a run — "how's it looking", "did it die", "is it stuck", "stalled?", "is it done", "so did it work?", "what's taking so long", "how much longer", "now what", "what's next", "what have we done so far", "why are we doing this" — or says they lost the thread of why the work exists. Gives a short, evidence-based status card. Not for returning after time away (use workflow:recall), not for a coordinator's plan timeline (use workflow:babysitter), and not for setting an estimate before a job starts.
+description: Use when the user asks for mid-session status ("how's it looking", "is it stuck", "what's next", "why are we doing this") or lost the thread. Gives a short evidence-based status card. Not for time away (workflow:recall) or plan timelines (workflow:babysitter).
 ---
 
 # Where are we

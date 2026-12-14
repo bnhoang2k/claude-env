@@ -1,6 +1,6 @@
 ---
 name: break-scene
-description: Use when arranging, building or reviewing a 3D room, floor plan, set, diorama, cutaway, figure composition or 3D explainer scene, before showing such a scene to the user, after models:break-models passes, or when someone asks whether a scene "makes sense", "reads right", has the right scale, or has furniture in the wrong place. Not for geometry defects like overlaps, holes or floating parts (use models:break-models).
+description: Use when building or reviewing a 3D room, floor plan, diorama or explainer scene, before showing it, or when asked if it "makes sense" or has the right scale. Not for geometry defects like overlaps (use models:break-models).
 ---
 
 # Breaking a scene

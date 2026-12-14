@@ -1,6 +1,6 @@
 ---
 name: writing-project-docs
-description: Use before writing or editing ANY project doc — CLAUDE.md, MEMORY.md, INDEX/README, roadmaps, sector and phase-status docs, research docs, audits, validation reports, archived specs/plans, and GitHub issues/issue-comments — including when a subagent is dispatched to write one. Covers the living-state vs ledger classification (edit-in-place and prune, vs append-only), the required templates, frontmatter and YAML quoting, section structure, sourcing rules, the ban on file:line code maps, and Obsidian link format for brain-repo vaults.
+description: "Use before writing or editing any project doc: CLAUDE.md, MEMORY.md, README, roadmaps, status, research, audits, archived specs, GitHub issues, also via subagents. Covers living-state vs ledger rules, templates, YAML quoting, Obsidian links."
 ---
 
 # Writing and editing project docs

@@ -1,6 +1,6 @@
 ---
 name: paint-surface
-description: Use when the user asks for a web page or page section whose surface should look made of a real material under real light, in any project - paper under a lamp, denim or cloth, halftone print, water with caustics, frosted glass, holographic foil, heated metal, burning paper, or "make it look real, tactile, lit". Asks first whether to paint it in WebGL2 with paint-kit, then follows the kit's own AGENTS.md. Not for flat UI, icons, CSS gradients or shadows, 3D models (use models:build-models), or motion timing (use the motion skills).
+description: "Use when a web page or section should look like a real material under real light: paper under a lamp, cloth, water, frosted glass, foil, heated metal, \"make it look real, tactile, lit\". Asks first whether to use paint-kit. Not for flat UI, CSS gradients or 3D models."
 ---
 
 # Paint a lit surface: ask first

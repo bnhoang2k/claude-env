@@ -1,6 +1,6 @@
 ---
 name: behavior-tests
-description: Use when writing or reviewing tests for any feature or bugfix. A test that fails only because the function does not exist yet proves little. This skill proves each test can fail when the code it guards breaks, by planting a fault.
+description: Use when writing or reviewing tests for any feature or bugfix. A test that fails only because the function does not exist proves little. Proves each test can fail when the code it guards breaks, by planting a fault. Not for choosing what to build.
 ---
 
 # Behavior tests

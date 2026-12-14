@@ -1,6 +1,6 @@
 ---
 name: animation-performance
-description: Use when motion is slow to draw rather than badly designed. Signs - the user says the app feels "unoptimized", has "little freezes and glitches", lag or stutter while something animates or while typing, or a drag gets slower as content grows. Finds the cause first (an expensive property, work on the main thread, a re-render every frame, a large blur), then fixes it. Any platform. Not for objects passing through each other in a 3D scene (models:break-models), layout jumping on hover or spam clicks breaking state (ui-suite:break-ui), slow model inference or slow pipelines, or audio.
+description: "Use when motion is slow to draw: the app feels \"unoptimized\", freezes or stutters while animating or typing, or a drag slows as content grows. Finds the cause first, then fixes it. Not for 3D overlaps (models:break-models) or layout jumps (ui-suite:break-ui)."
 ---
 
 # Animation Performance

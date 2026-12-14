@@ -1,6 +1,6 @@
 ---
 name: babysitter
-description: Use when the user asks a session to babysit, coordinate or run several plans or tasks at once ("babysit plans 2-6", "spawn sessions under you", "be the babysitter"), when a session takes over that role from a handoff, or when any session is told to close out the sessions it started ("archive yourself", "commit and push your children", "clean up your children"). The babysitter never builds. It starts one fresh session per piece of work, relays messages between them, re-verifies every merge, logs everything for the user, and archives and cleans up each session when it is done.
+description: Use when asked to babysit or run several plans at once ("babysit plans 2-6", "spawn sessions under you"), when taking over that role from a handoff, or to close out started sessions ("archive yourself", "clean up your children"). Never builds; one session per task, re-verifies merges, logs, cleans up.
 ---
 
 # Babysitter

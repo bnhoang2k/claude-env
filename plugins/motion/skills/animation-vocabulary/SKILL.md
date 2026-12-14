@@ -1,6 +1,6 @@
 ---
 name: animation-vocabulary
-description: Use when the user cannot name a visual effect and wants it built or matched. Both must hold. Signs - "you know how when you press the power button on the iPhone... I don't know how to describe", a screenshot, clip or game where "the effect is what's nice", or "some kind of effect that shows X" with no name for it. Silently map the description to the exact motion term, build from that term, and tell the user the name once in plain words. Never make the user learn terms. Not for feel words alone about something already on screen (weird, mid, cheap), direction on a color or light, questions about what a motion library or kit contains, or strategy talk about animation.
+description: Use when the user cannot name a visual effect and wants it built or matched ("when you press the power button on the iPhone..."). Map it to the exact motion term, build from it, name it once. Not for feel words alone ("weird", "mid") or questions about the kit.
 ---
 
 # Animation Vocabulary

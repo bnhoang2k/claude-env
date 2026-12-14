@@ -1,6 +1,6 @@
 ---
 name: use-motion-kit
-description: Use whenever the user asks to add, build, change, tune or fix any animation, transition, motion, hover or press feedback, entrance or exit, loading or idle loop, scroll effect, or drag-follow on a web page, web app or Artifact, in any project. Calls motion-kit without asking, then follows the kit's own AGENTS.md. Not for frame drops (use motion:animation-performance) or cutting motion (use motion:remove-animations). The specialist motion skills (choreograph, gestures) still take their numbers from motion-kit.
+description: Use when asked to add, build, tune or fix any animation, transition, hover or press feedback, loading loop, scroll effect or drag-follow on a web page, app or Artifact. Calls motion-kit without asking. Not for frame drops (motion:animation-performance) or cutting motion (motion:remove-animations).
 ---
 
 # Animate through motion-kit: do not ask

@@ -1,6 +1,6 @@
 ---
 name: break-models
-description: Use when a 3D model, furniture pack, prop or rigged character (.glb, .gltf, .blend) is about to be shown to the user or shipped, when asked to check, review, stress-test or "break" a model or its animation clips, or when someone reports parts that float, sink, poke through, melt into each other, vanish, draw stray or missing outline lines, sit at the wrong height for the character, or clips whose feet slide or loops pop. The 3D sibling of ui-suite:break-ui. For whether a whole room or scene makes sense, use models:break-scene.
+description: Use before showing or shipping a 3D model, prop or rigged character (.glb, .gltf, .blend), or when asked to check or "break" one, or when parts float, sink, poke through, vanish, or clips slide feet. Not for whole scenes (use models:break-scene).
 ---
 
 # Breaking Models

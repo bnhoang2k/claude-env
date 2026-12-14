@@ -1,9 +1,11 @@
 ---
 name: ui-taste
-description: "Use before any UI/visual design work, in any project: building, restyling, or critiquing a web or native interface, creating an Artifact page, and whenever artifact-design or any taste-skill:* skill runs. The user's cross-project visual taste, mined from their corrections: 5 principles, a Never list, a ladder of attention (Quiet, Expressive, Immersive, Playable) with a look dial, and a gallery of references. Edit it with /ui-suite:taste."
+description: "Use before any UI or visual design work: building, restyling or critiquing an interface, creating an Artifact page, or when artifact-design or a taste-skill:* skill runs. The user's visual taste: principles, a Never list, a ladder of attention, a gallery. Edit with /ui-suite:taste."
 ---
 
 # The user's UI taste
+
+Precedence: a design-pass skill, if the user runs one, leads the design work. This taste file and the page's DESIGN.md bind underneath it. ui-suite:lint-ui gates "done".
 
 ## 1. Principles
 

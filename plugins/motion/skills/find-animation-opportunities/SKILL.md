@@ -1,6 +1,6 @@
 ---
 name: find-animation-opportunities
-description: Use when the user says a screen is "boring", "plain", "bland" or sparse, asks for "eye candy" or "little bits of flair and animation", or asks for a sweep for where motion would help. Proposes where motion earns its place (feedback, where something came from, a state change, a first-time moment) and rejects where it would not (things used constantly, data being read). Read-only. Any platform. For fitting together motions the user already listed, use motion:choreograph.
+description: Use when a screen is "boring", "plain" or "bland", the user asks for "eye candy" or "flair", or for a sweep of where motion would help. Read-only. Not for fitting listed motions together (use motion:choreograph).
 ---
 
 # Find animation opportunities

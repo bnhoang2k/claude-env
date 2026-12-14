@@ -1,6 +1,6 @@
 ---
 name: unify-ui
-description: "Use when the user asks to check or fix visual consistency across screens, says pages or components look different from each other, asks to merge duplicate components into shared blocks, and before any plan that touched UI is called done. Finds drift that lint allows (the same job built twice, one role with several looks, blocks missing from the catalog) and merges it into a shared block with their approval."
+description: Use when asked to check visual consistency across screens, when pages or components look different from each other, to merge duplicate components, and before any UI plan is called done. Finds drift that lint allows and merges it into a shared block with approval.
 ---
 
 # Unify a UI

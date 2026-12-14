@@ -32,7 +32,7 @@ Call a skill as `<group>:<skill>`.
 
 No install script exists. Each skill names the tools it needs, and the long or paid ones check for them first with a preflight (below). A tool is named by its exact command. An environment variable that overrides a command is named next to it. Every skill needs Claude Code itself.
 
-Shared by many: `python3` (3.9 or newer; every hook runs with `python3` or `bash`), Node (`node`) and `git`. Two `workflow` hooks, `pre-push-confirm-main` and `pre-explore-guard`, need `jq` as well. Without `jq` each prints one line to stderr and lets the call through, so the push check does nothing. Download `jq` from https://jqlang.org/download/.
+Shared by many: `python3` (3.9 or newer; every hook runs with `python3` or `bash`), Node (`node`) and `git`.
 
 ### Preflights
 
@@ -117,7 +117,7 @@ Third-party plugins are not bundled with claude-env and nothing declares them. I
 ### Outside a skill
 
 - Every hook runs with `python3` or `bash`.
-- `jq` is needed by `pre-push-confirm-main`, `pre-explore-guard` and `workflow:new-project`.
+- `jq` is needed by `workflow:new-project`.
 - `gitleaks` on your PATH is needed by `workflow:publish-public`. Its secret scan runs the `gitleaks` command, and the first publish fails without it.
 - The `name-lint` hook stays silent until you build the `publish-public` config folder.
 

@@ -1,6 +1,6 @@
 ---
 name: explain-as-machine
-description: Use when the user asks how something in a project works and wants to see it — "explain it visually", "draw it", "show me how X works", "I don't get how X works" — and the concept has moving structure (a pipeline, filter, cache, queue, state machine, lock, retry loop, scheduler). Also use when a plain-prose explanation of such a concept has already failed. Not for one-line answers, purely linear steps (a numbered list does that), a side-by-side comparison of two systems (an inline structural diagram does that), or a finished figure for docs or a landing page (use figures:anatomy).
+description: "Use when the user asks how something works and wants to see it (\"draw it\", \"show me how X works\") and it has moving structure: a pipeline, cache, queue, state machine or retry loop. Not for one-line answers or finished figures (use figures:anatomy)."
 ---
 
 # Explain as a machine

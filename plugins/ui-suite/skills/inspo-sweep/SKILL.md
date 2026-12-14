@@ -1,6 +1,6 @@
 ---
 name: inspo-sweep
-description: Use when the user wants visual inspiration or "has anyone done this" examples for a UI idea - "find inspiration", "mobbin this", "what do other apps do for X", "search Mobbin", "references for this screen". Also use it unasked when a proposed look is rejected twice, or when a pattern has no precedent in the app, and build the next option from what it finds. A cheap haiku fan-out over Mobbin and the open web that returns cited links grouped by idea. Not for prior art on a whole product or feature (use workflow:prior-art-check), and not for the user's own taste references (use ui-suite:ui-taste's gallery).
+description: Use when the user wants visual inspiration for a UI idea ("find inspiration", "mobbin this", "what do other apps do for X"), or unasked after a look is rejected twice. Returns cited links grouped by idea. Not for product prior art (use workflow:prior-art-check).
 ---
 
 # Inspiration sweep

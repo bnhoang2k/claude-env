@@ -1,21 +1,21 @@
 ---
 name: new-project
-description: Use when the user starts a new project or notes repo and wants it scaffolded with a standard Claude Code config (CLAUDE.md skeleton, sector convention, wired hooks, DESIGN.md). Triggered by 'new project', 'scaffold a project', 'set up a repo like my others'. Instantiates the archetypes in this skill with parameter fill.
+description: Use when the user starts a new project or notes repo and wants it scaffolded with a standard Claude Code config: CLAUDE.md skeleton, sector convention, path-scoped rules, DESIGN.md. Triggers: 'new project', 'scaffold a project', 'set up a repo like my others'.
 ---
 
 Scaffold a new project from the archetypes in this skill. In this file, `<skill base>` means `${CLAUDE_PLUGIN_ROOT}/skills/new-project`. The heavy lifting is `<skill base>/instantiate.sh`, which needs `jq` (https://jqlang.org/download/) and `python3` on the PATH; your job is gathering parameters, running it, and walking the verification checklist.
 
 ## Step 1: Pick the archetype
 
-Use AskUserQuestion (one decision): **flagship** (full app: CLAUDE.md skeleton, sector convention, wired hooks, DESIGN.md — pairs with a brain repo), **brain** (docs-only knowledge vault: six-zone Phases framework, Templates, Planning dirs), or **thin-site** (single CLAUDE.md, in-repo specs/plans, no brain). Flagship and thin-site both get `DESIGN.md` with a `## UI system` block.
+Use AskUserQuestion (one decision): **flagship** (full app: CLAUDE.md skeleton, sector convention, path-scoped rules, DESIGN.md — pairs with a brain repo), **brain** (docs-only knowledge vault: six-zone Phases framework, Templates, Planning dirs), or **thin-site** (single CLAUDE.md, in-repo specs/plans, no brain). Flagship and thin-site both get `DESIGN.md` with a `## UI system` block.
 
 ## Step 2: Gather parameters
 
 Read `<skill base>/archetypes/PARAMETERS.md` for the full token table. Collect values for every token the chosen archetype uses (discover with `grep -rhoE '{{[A-Z_]+}}' <skill base>/archetypes/<archetype>/ | sort -u`; for flagship and thin-site, also search `<skill base>/archetypes/_shared/`).
 
-- Ask via AskUserQuestion, ONE decision per question; batch related free-text values into a single question with sensible defaults offered.
+- Ask via AskUserQuestion, one decision per question; batch related free-text values into a single question with sensible defaults offered.
 - Path tokens (`PROJECT_PATH`, `BRAIN_PATH`, `BRAIN_SPEC_PATH`, `PHASE_MAP_PATH`): write them from the projects root, e.g. `$PROJECTS_ROOT/<name>` and `$PROJECTS_ROOT/<name>Brain`, never a literal home path. Create the repos themselves under `$PROJECTS_ROOT` (run `echo $PROJECTS_ROOT` to get the folder).
-- `DEV_PORTS`: propose ports NOT present in the ports registry (read it first if it exists). The registry is the file named by `NEW_PROJECT_PORTS`, default `~/.claude/new-project/ports.md`. The script hard-fails on collisions (exit 3).
+- `DEV_PORTS`: propose ports not present in the ports registry (read it first if it exists). The registry is the file named by `NEW_PROJECT_PORTS`, default `~/.claude/new-project/ports.md`. The script hard-fails on collisions (exit 3).
 - `UI_STACK`: `react-web`, `swiftui`, `html` or `none`. A preset exists only where `presets/<id>/` exists in the ui-lock folder that Step 3b finds.
 - Defaults are fine for infra choices (lint/typecheck/test commands follow the stack); present them as "defaulting to X".
 
@@ -75,9 +75,9 @@ Then commit `DESIGN.md` and `<lint-dir>/.ui-lock/`. The initial commit in Step 3
 ## Step 4: Verification checklist (print this for the user; run what you can)
 
 1. `jq -e . .claude/settings.json` — valid wiring.
-2. Every hook referenced in `.claude/settings.json` exists under `.claude/hooks/` and is executable.
+2. Each file in `.claude/rules/` starts with a `paths:` block, and each glob matches a real folder in the new repo. Edit the globs that do not.
 3. If the archetype shipped `.githooks/`: `git config core.hooksPath .githooks` (per-clone, not committed).
-4. Open a Claude Code session in the new repo: confirm the hooks fire (edit a file → pre-edit reminder; `git push` → confirm prompt) and CLAUDE.md loads.
+4. Open a Claude Code session in the new repo and confirm CLAUDE.md loads. Read a file under a rule's `paths:` glob and confirm that rule loads (run `/memory` to list loaded rules).
 5. Fill the `<!-- fill: ... -->` guidance comments in CLAUDE.md before the first real feature. Fill `Token home` and `Component home` in the `## UI system` block of `DESIGN.md` now: the preset's lint throws while they hold fill markers.
 6. Run the project's gates once (`{{LINT_CMD}}`-equivalents from the params) to confirm the commands are real.
 7. `python3 "<ui-lock root>/bin/ui-lock.py" status <lint-dir>` (the folder from Step 3b) prints `<stack>@<n> is current.` (skip when no preset).
@@ -86,4 +86,4 @@ Then commit `DESIGN.md` and `<lint-dir>/.ui-lock/`. The initial commit in Step 3
 
 - Never scaffold over a non-empty directory without showing `--dry-run` output and getting explicit confirmation.
 - The ports registry is the file named by `NEW_PROJECT_PORTS` (default `~/.claude/new-project/ports.md`). The script creates it on the first real run. If the user keeps it inside a repo, commit the updated registry after a successful scaffold.
-- Brain repos get NO agents/hooks/rules — those live in the paired code repo.
+- Brain repos get no agents, hooks or rules — those live in the paired code repo.

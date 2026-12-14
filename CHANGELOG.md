@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.28
+
+### In plain words
+
+- Claude no longer sends the same reply twice when a web page is open.
+- Claude can now find every skill again. Before, some skills were hidden because the list was too long.
+- Claude stops pushing itself so hard to plan small fixes, so small jobs stay small.
+- You are asked before every push to `main`, even when the push is part of a longer command.
+- Each release now starts with a short summary like this one.
+
+### Details
+
+A refresh for the Claude 5 models (Opus 5.5, Fable 5.2).
+
+- **No more double replies from the point gate.** `ui-suite`'s point gate held finished replies at Stop, after they were already on screen, so Claude sent the same reply twice; 3 of 4 holds were re-sent unchanged. It now reminds Claude to ring page parts when a page of yours opens, before a reply is written. Questions are still checked before you see them.
+- **The skill listing fits again.** Every skill description is now about 250-300 characters (about 11,000 in total, down from about 21,000), so no skill shows up as a bare name that cannot trigger.
+- **Calmer workflow skills.** `brainstorming`, `systematic-debugging`, `archive-plans` and `writing-plans` drop the all-caps pressure text that made current models over-trigger. `systematic-debugging` stops after 2 failed fixes and writes a plan. `writing-plans` anchors **Files:** blocks on a file name plus a symbol.
+- **Fable 5.2 pricing.** `workflow-fanout-budget` prices Fable 5.2 at $8/$40 per million tokens (weight 2), and holds the caps and model tiers in one place.
+- **Push hook.** `pre-push-confirm-main` is now Python (no `jq`). It catches a push to `main` or `master` anywhere in a compound command (`cd repo && git push origin main`) and no longer asks on branches such as `feature/main-nav`.
+- **`pre-explore-guard` is removed.**
+- **`workflow:new-project`** scaffolds path-scoped `.claude/rules` files in place of the flagship hook trio, whose reminders Claude never saw.
+- **Plain-words release notes.** `workflow:publish-public` refuses a release whose CHANGELOG section has no `### In plain words` list, and creates a GitHub release that shows that list first, so people who click the tag see what changed.
+- **New check `32-model-refresh.sh`.** It fails on a model name not in `tests/fixtures/current-models.txt`, on always-on rules over 20 KB, and on a skill listing over budget or with all-caps emphasis. When a model ships, edit the fixture first.
+
+Update all six plugins to get these.
+
 ## 0.2.27
 
 `workflow:project-dashboard` sorts its Pictures tab. Each picture record carries a plan stage, a task, a kind (target look, made for you, diagram, inspiration, agent working shot) and a short plain name. The tab groups pictures by stage and task, filters by stage and kind, and shows a file posted twice once with all its labels. `store.py` refuses a picture record without a stage and kind.

@@ -1,6 +1,6 @@
 ---
 name: recall
-description: Use when the user returns after time away and wants a project briefing with optional action dispatch. Triggered by 'catch me up', 'where did we leave off?', 'what happened?', start of a new session after a break. Not for git log spelunking (use git directly) or detailed phase status (read the active phase doc in the brain repo).
+description: Use when the user returns after time away and wants a project briefing ("catch me up", "where did we leave off?", "what happened?"), or starts a new session after a break. Not for git history (use git) or phase status (read the phase doc).
 ---
 
 You are helping the user catch up after being away, then optionally transitioning into supervised work. Two modes: **Briefing** (always) and **Action Dispatch** (user-initiated, with approval gates).

@@ -1,6 +1,6 @@
 ---
 name: ui-iteration-guardrail
-description: Use when iterating on UI, interaction, or visual behavior — animations, camera choreography, editors, drag/hover interactions, layout tuning — in any project (web, Swift, HTML mockups). Establishes the protected-behaviors list written before the first fix attempt and verified after each one, so a fix can't trade one bug for another. Inject into subagents doing UI iteration work.
+description: Use when iterating on UI, interaction or visual behavior (animations, editors, drag, layout tuning). Writes a protected-behaviors list before the first fix and checks it after each one, so a fix cannot trade one bug for another. Skip it for a small fix whose result is directly visible.
 ---
 
 # UI Regression Guardrail

@@ -1,6 +1,6 @@
 ---
 name: prior-art-check
-description: Use before building a new tool, framework, pipeline, gate or check by hand, and when the user asks "does a tool like this already exist?", "surely it can't be a new idea", "how do people in industry solve this", "how do pros do it", "what would senior engineers see and miss", "are we reinventing this" or "are we wasting tokens on X, be honest". A quick web check, not a report. Not for a multi-source narrative research report (use anthropic-skills:deep-research), not for choosing between options already on the table (a plain tradeoff in chat does that), and not for how this repo's own code works (read the code).
+description: Use before building a new tool, pipeline or check by hand, or when asked "does a tool like this exist?", "how do pros do it", "are we reinventing this". A quick web check, not a report. Not for research reports (anthropic-skills:deep-research).
 ---
 
 # Prior-art check

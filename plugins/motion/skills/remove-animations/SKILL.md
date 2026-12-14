@@ -1,6 +1,6 @@
 ---
 name: remove-animations
-description: Use when the user says motion is in the way. Signs - "distracting", too much going on, "it's not a movie", "we don't want it to be cinematic", get rid of an effect, or a screen used many times a day feels slow because of its animation. Reports which motion to cut or shrink and why (how often it is seen, what it is for), and keeps what earns its place. Any platform.
+description: "Use when motion is in the way: \"distracting\", too much going on, \"not a movie\", not cinematic, get rid of an effect, or a screen used all day feels slow from animation. Reports which motion to cut or shrink and why, and keeps what earns its place."
 ---
 
 # Remove Animations

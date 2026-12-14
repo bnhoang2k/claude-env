@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Produce a copy-pasteable continuation prompt that transplants a task into a fresh context with zero re-orientation tax. Use when the user asks for a "handoff" / "continuation prompt" / "hand this off", when context is filling mid-task (compaction looming), or when a large task naturally spans sessions. The output is a prompt the user pastes into a new session — not a summary for the current one.
+description: Use when asked for a "handoff", "continuation prompt" or "hand this off", when context fills mid-task, or when a task spans sessions. Produces a copy-pasteable prompt that starts a fresh session with no re-orientation. Not a summary of this session.
 ---
 
 # Writing a Handoff

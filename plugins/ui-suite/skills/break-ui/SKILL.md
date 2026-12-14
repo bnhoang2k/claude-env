@@ -1,6 +1,6 @@
 ---
 name: break-ui
-description: Try to break a piece of UI by feeding it worst-case data — long names, unbreakable emails, one-letter names, missing fields, huge counts, zero items, long labels, non-Latin text, emoji, extreme numbers — and worst-case input (20 rapid clicks on every tab, toggle and button), then render it behind a "Demo data / Worst case" toggle and report everything that broke, with the fix for each. Use when the user asks to stress-test, break, or find edge cases in a component or screen, or to "try the worst case". For visual taste use ui-suite:ui-taste; for measured layout and contrast use ui-suite:lint-ui.
+description: Use when asked to stress-test, break or find edge cases in a component or screen, or to "try the worst case". Feeds it worst-case data and rapid clicks, then reports each break and its fix. Not for taste (ui-suite:ui-taste) or layout lint (ui-suite:lint-ui).
 ---
 
 # Breaking UI

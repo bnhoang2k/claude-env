@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-push-confirm-main.sh\""
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-push-confirm-main.py\""
           },
           {
             "type": "command",
@@ -34,10 +34,6 @@
       {
         "matcher": "Agent|Task",
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/pre-explore-guard.sh\""
-          },
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/agent-model-gate.py\"",

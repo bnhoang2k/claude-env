@@ -1,6 +1,6 @@
 ---
 name: plan-review
-description: Use when the user asks for a review of a spec or plan before code is written ("review the plan", "poke holes in this spec", "check the plan against the code", "is this plan safe to build?"). Dispatches one general-purpose agent to read the real files the plan touches, and returns findings ranked Blocker, Major and Minor, each with quoted evidence, a failure story and a fix. Not for several independent reviewers on one artifact (use workflow:blind-panel), a correctness review of a code diff (use code-review), or UI breakage (use ui-suite:break-ui).
+description: Use when asked to review a spec or plan before code is written ("review the plan", "poke holes in this spec"). One agent reads the real files and returns findings ranked Blocker, Major, Minor. Not for several reviewers (workflow:blind-panel) or diffs (code-review).
 ---
 
 # Plan review

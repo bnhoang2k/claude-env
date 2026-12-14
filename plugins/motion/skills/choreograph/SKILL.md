@@ -1,6 +1,6 @@
 ---
 name: choreograph
-description: Use when several things move for one event or one scene and must read as one motion. Signs - the user narrates a sequence and judges it ("it draws the table and the props cleanly, then the window just randomly appears", "renders everything correct, then pauses, and then it suddenly renders everything in the background"); lists motion types to put on one surface (entrance, idle, interaction, exit, "rung 3 levels of animation"); says a transition between views or scenes is mid, not elegant, abrupt, or does not feel alive; says text or a part "needs to be a part of the motion"; or asks to think about the choreography first. Decides what leads, what follows, what overlaps, what stays still, and how it survives a click mid-way. Any platform. Not for one element's look (ui-suite:ui-taste), a drag that does not follow the pointer (motion:gestures), frame drops (motion:animation-performance), or 3D objects that pass through each other or fall wrong (models:break-models, models:break-scene).
+description: "Use when several things move for one event and must read as one motion: the user narrates a sequence and judges it, calls a transition abrupt, or asks to plan choreography. Not for one element (ui-suite:ui-taste), drags (motion:gestures) or frame drops (motion:animation-performance)."
 ---
 
 # Choreograph
