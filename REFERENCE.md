@@ -21,7 +21,7 @@ Call a skill as `<group>:<skill>`.
 - **motion**: study how a page or clip moves and rebuild the mechanism; choreograph, tune, speed up, add or cut motion.
   Skills: `motion:use-motion-kit`, `motion:steal-mechanism`, `motion:choreograph`, `motion:gestures`, `motion:animation-performance`, `motion:animation-vocabulary`, `motion:find-animation-opportunities`, `motion:remove-animations`.
 - **models**: check 3D models and rooms for geometry and layout defects before they ship.
-  Skills: `models:build-models`, `models:break-models`, `models:break-scene`.
+  Skills: `models:concept-to-object`, `models:build-models`, `models:break-models`, `models:break-scene`.
 - **workflow**: planning, review, documentation and hand-off skills for long agent-driven work.
   Skills: `workflow:archive-plans`, `workflow:babysitter`, `workflow:behavior-tests`, `workflow:blind-panel`, `workflow:brainstorming`, `workflow:handoff`, `workflow:llm-pipeline-spike`, `workflow:new-project`, `workflow:overnight`, `workflow:plan-review`, `workflow:prior-art-check`, `workflow:project-dashboard`, `workflow:publish-public`, `workflow:recall`, `workflow:subagent-driven-development`, `workflow:systematic-debugging`, `workflow:threeway`, `workflow:where-are-we`, `workflow:workflow-fanout-budget`, `workflow:writing-plans`, `workflow:writing-project-docs`.
 - **figures**: isometric technical figures and product reveals built as interactive pages.
@@ -75,6 +75,7 @@ python3 plugins/models/skills/break-models/scripts/preflight.py
 | `motion:animation-vocabulary` | Nothing | Nothing |
 | `motion:find-animation-opportunities` | Nothing | Nothing |
 | `motion:remove-animations` | Nothing | Nothing |
+| `models:concept-to-object` | Blender 5.0 or newer for `thin.py` and `stand.py`; numpy and Pillow (`python3 -m pip install numpy Pillow`) for `sheet.py`. A browser tool signed in to Gemini for the pictures. For the Meshy route: Node 22.12 or newer with `npm`, and a Meshy account with credits. For the Blender route: `model-kit`. Optional: the `meshy-3d-agent` plugin | Each script prints what is missing and exits 3. Without Gemini, paste the prompts by hand. Without Meshy, only the Blender and code routes are open |
 | `models:build-models` | The `model-kit` command (https://github.com/bnhoang2k/model-kit) and Blender, for the yes path. The ask itself needs nothing | Says model-kit is missing and asks how to continue |
 | `models:break-models` | Blender 5.0 or newer (https://www.blender.org/download/; `blender` on the PATH, or `BLENDER` set to the executable, or the macOS app at `/Applications/Blender.app`) and Pillow (`python3 -m pip install Pillow`). Preflight | Stops with the `needs` lines |
 | `models:break-scene` | Same as `models:break-models`, and the Agent tool for the blind cold read. Preflight | Stops with the `needs` lines |

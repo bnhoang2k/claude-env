@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.31
+
+### In plain words
+
+- New skill: turn an idea or a concept picture into a 3D object, step by step.
+- It tells you which parts to make in Meshy, which in Blender and which in code, and asks you before every paid run.
+- It comes with ready prompts for Gemini that give you the side views a modeller needs, with every picture drawn in layers.
+- When all your models are done, one step makes light copies for the web and refuses any copy with cracks.
+
+### Details
+
+- **New skill `models:concept-to-object`.** `SKILL.md` holds the steps; `layers.md`, `sheets.md`, `routes.md` and `meshy.md` hold the layer prompts, the view-sheet prompts, the Meshy or Blender rule with the objects it was tested on, and the Meshy commands.
+- `sheet.py` cuts a view sheet into one picture per view and measures whether the views can be one object. It needs numpy and Pillow. Cast shadows, walls and glow cause false alarms.
+- `stand.py` writes a copy of a model that stands on the floor, centred, at its real size.
+- `thin.py` joins the points along the texture seams, thins, then reads the written file back. It writes nothing when open edges are left, unless you allow the opening for that model. It is for still models; it refuses bones and shape keys.
+- When Gemini's picture limit is used up, ChatGPT may make new concepts and view sheets. Layered work and exact-spot changes wait for Gemini.
+- Both checkers are tested with planted faults.
+- Not yet seen: `thin.py` on a real Meshy model. It was tested on generated models of up to 1.3 million triangles.
+
 ## 0.2.30
 
 ### In plain words
