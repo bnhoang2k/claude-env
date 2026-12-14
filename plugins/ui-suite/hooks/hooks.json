@@ -73,6 +73,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash|mcp__blender__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/done-reminder.py\""
+          }
+        ]
       }
     ]
   }

@@ -44,6 +44,7 @@ Find what a screenshot hides: overlaps, bad data, drift between screens, fixes t
 - Tool `point.js`: rings parts of the open page with lettered tags, or lists many parts as cards you answer yes or no on the page.
 - Hook `point-gate`: holds a reply that describes the open page in words until Claude points at the parts, and holds rings that overlap. To skip it, write `skip point` in your message.
 - Hook `break-gate`: after a production UI or 3D edit, blocks the end of Claude's turn until the matching break skills have run once that session. It uses the same production rules as `lint-ui-gate`, and counts edits made by subagents, so break-ui runs once in the main session instead of in each subagent. To skip it, write `skip break` in your next message.
+- Hook `done-reminder`: right after the first production UI or 3D change of a turn, tells Claude which break skills and lint still need to run, so they run before the reply and the two gates above rarely have to hold a reply that is already on screen. It follows the same skips.
 - Tool `ui-lock`: installs lint rules in a React repo that refuse raw colors, sizes and buttons outside your design tokens and components.
 
 ## Explain with pictures

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.29
+
+### In plain words
+
+- After Claude changes a page, it now gets the "check it, then lint it" list straight away, so it runs the checks before it replies.
+- So you get one reply instead of a reply, then the checks, then a second reply.
+- The end-of-turn checks still catch a turn that skips them.
+
+### Details
+
+- **New hook `done-reminder` (ui-suite, PostToolUse on `Edit|Write|MultiEdit|Bash|mcp__blender__.*`).** It fires once per turn, after the first production UI or 3D change, and names only what is still owed: `ui-suite:break-ui` (or `models:break-models` and `models:break-scene`) if not yet run this session, then one lint pass. It reuses the break and lint gates' own rules for production UI, skips and missing skills. A Bash write is read from the command alone. A no-op Bash call costs about 40 ms.
+- The Stop gates `lint-ui-gate` and `break-gate` stay as the backstop. Almost all of their holds were correct, but each one cost a second message.
+
 ## 0.2.28
 
 ### In plain words
@@ -14,7 +27,7 @@
 
 A refresh for the Claude 5 models (Opus 5.5, Fable 5.2).
 
-- **No more double replies from the point gate.** `ui-suite`'s point gate held finished replies at Stop, after they were already on screen, so Claude sent the same reply twice; 3 of 4 holds were re-sent unchanged. It now reminds Claude to ring page parts when a page of yours opens, before a reply is written. Questions are still checked before you see them.
+- **No more double replies from the point gate.** `ui-suite`'s point gate held finished replies at Stop, after they were already on screen, so Claude sent the same reply twice. It now reminds Claude to ring page parts when a page of yours opens, before a reply is written. Questions are still checked before you see them.
 - **The skill listing fits again.** Every skill description is now about 250-300 characters (about 11,000 in total, down from about 21,000), so no skill shows up as a bare name that cannot trigger.
 - **Calmer workflow skills.** `brainstorming`, `systematic-debugging`, `archive-plans` and `writing-plans` drop the all-caps pressure text that made current models over-trigger. `systematic-debugging` stops after 2 failed fixes and writes a plan. `writing-plans` anchors **Files:** blocks on a file name plus a symbol.
 - **Fable 5.2 pricing.** `workflow-fanout-budget` prices Fable 5.2 at $8/$40 per million tokens (weight 2), and holds the caps and model tiers in one place.
