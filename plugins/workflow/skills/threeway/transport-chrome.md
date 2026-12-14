@@ -176,7 +176,7 @@ appears. Click it. To check, reload, open the settings again and compare the tex
 SHA-256 (from `crypto.subtle.digest` in the page) with the hash of `chatgpt-instructions.md`
 with its final newline removed.
 
-## Projects (page as of 2026-12-04)
+## Projects (page as of 2026-12-04, memory updated 2026-12-13)
 
 Each repo's chats live in that repo's own project (see "One ChatGPT project per repo" in
 `SKILL.md`).
@@ -189,17 +189,18 @@ Each repo's chats live in that repo's own project (see "One ChatGPT project per 
 - Memory setting (checked 2026-12-04). It exists and has two values. "Default memory": the
   project can access memory from outside chats, and the other way round. "Project-only
   memory": the project can only access its own memory, its memory is hidden from outside
-  chats, and the page says work in the cloud is not available for this type of project. It
-  is not only a creation-time choice: the "Create project" dialog has a "Default memory"
-  menu, and an existing project's "Project settings" dialog also has a "Memory" menu with
-  both values, neither disabled. Not tested: whether switching an existing project to
-  project-only takes effect, or what it does to memory the project already shares. So set
-  it at creation, where it is certain. A project created with project-only memory shows
-  "Project-only" in its settings afterwards, and its "Space access" is "Disabled" ("Project-only
-  projects cannot access your file Space").
+  chats, and "Work mode isn't available for this type of project". The "Create project"
+  dialog has a "Default memory" menu, and an existing project's "Project settings" dialog
+  has a "Memory" menu with both values. A project-only project shows "Project-only" in its
+  settings, and its "Space access" is "Disabled".
+- Switching an existing project from project-only to Default (tested 2026-12-13 on a
+  real project): choose "Default" in the "Memory" menu, then "Save". "Space access" turns to
+  "Enabled" by itself. The dialog says the memory change may take a few hours, but the
+  "Chat / Work" switch appeared on the project page at once. Not tested: what happens to the
+  memory the project held while project-only.
 - Creating a project (only on the user's yes). On the projects list, click "Create". Type
-  the project name, open the "Default memory" menu, choose "Project-only memory", then click
-  "Create project". Read the new project's URL from the address bar, then install the
+  the project name, leave the memory menu on "Default memory" (Work mode needs it), then
+  click "Create project". Read the new project's URL from the address bar, then install the
   instructions (below).
 - Moving a chat (tested 2026-12-04). Use the chat's row menu, not the menu inside the
   chat: open the project page, hover the chat's row in "Chats", click its "..." button. The
@@ -213,6 +214,29 @@ Each repo's chats live in that repo's own project (see "One ChatGPT project per 
   redirects to the new one. So a session's saved `chat_url` keeps working, but save the new
   URL with `threeway.py set <session> --chat-url <url>` and run `--project-from-map`. Not
   tested: whether the moved chat can still see the old project's Sources and memory.
+
+## Work mode (page as of 2026-12-13)
+
+ChatGPT's Work mode runs models that plain chats do not offer. The **Work model** is
+GPT-6.3 Astra: in plain chats the picker offers only GPT-6.2, GPT-6 and GPT-5.6. When a newer
+Work model ships, change this line only.
+
+- A Default-memory project page has a "Chat / Work" switch at the top centre: a `div` with
+  `aria-label="Composer mode"` holding two buttons, "Chat" and "Work". A project-only
+  project has no switch.
+- Starting a Work chat: open the project page, click "Work". The first time, a dialog
+  "Introducing GPT-6.3 Astra" may cover the page; close it with its X. The message box reads
+  "New chat in <project>". Click the model button beside it (it shows the current model,
+  e.g. "GPT-6.2 Sol Medium"), then the model name at the top of the menu to open the list
+  (`menuitemradio` items: "Default", "GPT-6.3 Astra", "GPT-6.2 Astra", "GPT-6.2 Sol", …).
+  Choose the Work model and check the button now names it. Then post as in "Posting".
+- The sidebar's "Switch mode" menu ("ChatGPT" / "Codex") is a different thing: Codex mode
+  outside a project offers the Work model too, but its chats belong to no project. Do not
+  use it for a session.
+- Not yet seen: a Work chat's URL and page. On the first Work session, check that the chat
+  URL still has the `/g/g-p-…/c/<uuid>` form and that the reading snippet in "Reading turns"
+  finds its turns. Record what you saw here, with the date. If the snippet finds nothing,
+  stop and tell the user before posting more.
 
 ## Verified capabilities
 

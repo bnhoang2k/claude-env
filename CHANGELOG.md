@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.30
+
+### In plain words
+
+- Three-way sessions now open ChatGPT in Work mode inside the repo's project, so ChatGPT answers with its strongest model, GPT-6.3 Astra.
+- New ChatGPT projects get Default memory, because ChatGPT turns Work mode off in project-only projects.
+- If an older project still has project-only memory, Claude asks you before switching it.
+
+### Details
+
+- **threeway: Work mode.** `SKILL.md` steps for `start` and rollover now open the new chat in the project's "Work" tab and pick the Work model. `transport-chrome.md` gets a "Work mode" section with the page facts (the "Composer mode" switch, the model menu, the first-time Astra dialog) and names the Work model in one line, so a model upgrade is a one-line edit.
+- Projects are created with Default memory. A mapped project without the "Chat / Work" switch is project-only: Claude asks before switching it, then records it with `threeway.py project --memory default`.
+- Switching an existing project from project-only to Default was tested on 2026-12-13: the Work switch appeared at once, and "Space access" turned on by itself.
+- Not yet seen: a Work chat's page. The first Work session checks that the chat URL keeps its project form and that the turn-reading snippet still finds turns.
+
 ## 0.2.29
 
 ### In plain words

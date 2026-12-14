@@ -45,8 +45,11 @@ ID is not in the conversation, run `TW list --repo <repo> --open` and match the 
 
 ## One ChatGPT project per repo
 
-Each repo's chats open in that repo's own ChatGPT project, so one project's memory, files
-and Sources never mix facts from another repo. `<home>/projects.json` (beside the session
+Each repo's chats open in that repo's own ChatGPT project, so one project's files and
+Sources never mix facts from another repo. Projects use Default memory: ChatGPT turns off
+Work mode (where the strongest model runs, see "Work mode" in `transport-chrome.md`) in a
+project-only project. The cost is that the project and the user's outside chats share
+memory. `<home>/projects.json` (beside the session
 folders, never in a repo: project URLs are account data) maps each repo slug to a project.
 `TW project` lists the map; `TW project --repo <repo>` shows one entry.
 
@@ -58,11 +61,14 @@ folders, never in a repo: project URLs are account data) maps each repo slug to 
   the user one question: create a new project for this repo (recommended), or name an
   existing one. Never open the chat in another repo's project, or in any project, without
   their answer.
+- A mapped project with no "Chat / Work" switch is project-only. Ask the user before
+  switching it to Default memory (it changes the account), then record it with
+  `TW project --repo <repo> --memory default`.
   - Create (only on their yes, since it changes the account): follow "Creating a project"
-    in `transport-chrome.md`, name it after the repo, and choose project-only memory.
+    in `transport-chrome.md`, name it after the repo, and choose Default memory.
   - Existing: open it to read its URL.
   Then `TW project --repo <repo> --name "<name>" --url <project url> --memory
-  <project-only|default>` and run `init` again. If the result's `shared_with` is not empty,
+  <default|project-only>` and run `init` again. If the result's `shared_with` is not empty,
   that project already serves another repo: say so in one line.
 - Moving a session's chat into its repo's project needs the user's yes ("Moving a chat" in
   `transport-chrome.md`). After the move, run `TW set <session> --project-from-map` and
@@ -114,7 +120,8 @@ Triggers: "start", "three-way this", "bring in ChatGPT".
    kickoff, and offer once to install it in this project. Installing changes the user's
    account: do it only on their yes. Any file the session keeps in Sources goes to this
    project's Sources tab, never another project's.
-6. Start a new chat in the project and post the kickoff (see `transport-chrome.md`).
+6. Start a new chat in the project's Work tab with the Work model and post the kickoff
+   (see "Work mode" and "Posting" in `transport-chrome.md`).
 7. Save the chat URL: `TW set <session> --chat-url <url>`, then count the kickoff:
    `TW size <session> --add <characters of the line plus every attached file>`. After
    ChatGPT's first reply, set the chat title to the `title` from `init`
@@ -247,7 +254,8 @@ A rollover needs the user's yes. Then:
    every request still open, and a `SESSION_KICKOFF` block with `continues_from` (the old
    chat's URL and the handoff ID) and `next_ids` from `TW status`. Without `next_ids`,
    ChatGPT restarts at `REQ-001`, and `ingest` drops it as a duplicate.
-3. Start a new chat in the session's project (`state.project`) and post it, then
+3. Start a new chat in the session's project (`state.project`), in its Work tab with the
+   Work model, and post it, then
    `TW set <session> --rollover <new url> --seed HO-n` and `TW size <session> --add <chars>`.
 4. Post one `[Claude]` line in the old chat with the new chat's URL, and tell the user to talk
    to ChatGPT there from now on.
