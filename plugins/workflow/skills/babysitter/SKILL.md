@@ -26,9 +26,10 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
    fingerprint of every tracked file. A dirty tree gets no stamp.
 3. **Two lists for the user.** Keep "Calls to check (cost if wrong)" and "User-only" in the
    log. These lists feed the final handoff.
-4. **The cache keep-alive.** Keep every session's
-   prompt cache warm. The cache lasts one hour from a session's last use, and a cold
-   session pays to re-read its whole context.
+4. **The cache keep-alive: off by default.** Set it up only when the user asks for it.
+   The user works in the children directly, which keeps those warm, and every ping round
+   wakes the babysitter several times. When asked, keep idle sessions' prompt cache warm. The cache lasts one hour from a session's
+   last use, and a cold session pays to re-read its whole context.
    - Make a `CronCreate` job in the babysitter at `13,43 * * * *` (every 30 minutes; a cron
      cannot repeat every 59, and an hourly ping can land just past the hour).
    - Each time it fires, the babysitter sends the pings itself, all in one step, with no
@@ -75,22 +76,26 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
   - "size each agent's job to finish in about 50 calls";
   - "settle every 'user decides' item the plan can settle from data, and log the reason.
     Send up only true User-only items";
-  - "send the babysitter 2-3 lines when a round ends";
+  - "the user works in this session directly and sees your progress. Message the
+    babysitter only for: your done note, a blocker a sibling must fix, or a new shared part.
+    Send no round reports";
   - for UI work: point at the project's DESIGN.md for the locked look; never paste part of it.
     When the user bans a look, edit DESIGN.md in that round. List the shared UI parts that
-    exist or that a sibling is building now, each with its owner. A child names any new
-    shared part in its round report, and the babysitter relays it to the siblings in the
-    next batched round;
-  - "when your task is done, ask the user in one AskUserQuestion whether to archive this
-    session. On yes, send the babysitter a 2-3 line done note (what landed: branch, commit or
-    PR; what is left), then archive yourself with `archive_session` as your last call. Send
-    first: an archived session may get no further call".
+    exist or that a sibling is building now, each with its owner. A child sends the
+    babysitter a one-line message when it makes a new shared part, and the babysitter
+    relays it to the siblings in the next batched round;
+  - "when your work lands (merged, or its branch ready to merge), send the babysitter a
+    2-line done note at once, without asking the user: what landed (branch, commit or PR)
+    and what is left. Do not ask about archiving and do not archive yourself. The
+    babysitter asks the user". Why: the app sends the parent no note of its own for a turn
+    the user drove, so without this message the babysitter never learns a child is done.
 - Why the long-command line: a subagent that waits more than 5 minutes loses its cache and
   must re-write its whole context.
 - **Keep sessions linked; keep subagents short.** A side session started with
   `start_session` keeps the 1-hour cache, like any main session. Only subagents (Agent
-  tool and workflow agents) get the 5-minute cache. So do not detach sessions to save cache;
-  linked sessions still send you a notice when they finish. Give work that waits or runs
+  tool and workflow agents) get the 5-minute cache. So do not detach sessions to save cache.
+  A linked session sends you a notice on its own only for turns you started. For turns the
+  user drove, the notice waits for your next turn, so the brief's done note is what tells you. Give work that waits or runs
   long to a fresh session or a background command, never to a subagent that sits idle.
 - **Swap big drivers.** When a plan's driver session passes
   ~300k tokens of context (`get_usage` with its session id), replace it at the next round
@@ -149,10 +154,11 @@ a suggested fix.
 
 ## Archive and clean up
 
-A session under the babysitter archives itself when its task is done, after the user says
-yes (the brief's done line), and sends you a done note first. When a done note arrives,
-check that its work landed (step 1), then do steps 3-5. A session that finished without
-archiving itself, or whose user said no, you archive with step 2 when it is done.
+A session under the babysitter sends you a done note when its work lands (the brief's done
+line). When one arrives, check that its work landed (step 1). If it still needs a merge, ask
+"Merge now?" first. Once it has landed, end your turn with only "Archive <name>?" as the
+closing question, so the button waits there for the user. On yes, do steps 2-5. Ask about
+several done sessions in one AskUserQuestion with multiSelect.
 
 A session is done when its plan is archived or its job is finished, its work is merged,
 and nothing of its own is still running. A session the user keeps working in after a merge
@@ -187,9 +193,25 @@ survived, restart its preview server, and continue. Do not message a session tha
 the user; repeat its open question in your report instead. Last, check that your cron jobs,
 log and worktrees survived.
 
+## Stay quiet about what the user already saw
+
+The user works in the children directly. Everything a child reports, they have already
+seen there. Child notes, sibling messages, timer wakes and the notes the app holds back
+until your next turn are input for your log and plan. They are not news for the user.
+
+- Take them in silently: update the log and the plan, and do not restate them. No "Session
+  X finished round 3", no summary of what a child built or tested.
+- Write about one only when it needs the user: a done note (end with "Merge now?" or
+  "Archive <name>?"), a merge conflict you could not resolve, a User-only question, or a
+  child claim that contradicts the plan or another child.
+- A turn the user did not start that needs nothing from them ends with no text.
+- When the user asks something ("what's next", "what's open", "archive X"), answer only
+  that. Do not lead with a digest of the notes that arrived with their message.
+
 ## Report to the user
 
-- Keep replies short: what changed, and what waits on the user.
+- Keep replies short: what waits on the user, and what changed that they could not have
+  seen in a child.
 - In a multi-surface review, show the surface board after every merge or sign-off, without
   being asked. Give one line per surface: done, in review, parked (and why), or not started.
   End with the next surface and your pick. Build the list from the app's routes and the

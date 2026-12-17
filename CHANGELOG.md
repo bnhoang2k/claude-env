@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.32
+
+### In plain words
+
+- The babysitter no longer repeats what you already saw in its child sessions. It speaks up only when it needs you.
+- A child session now tells the babysitter when its work is done, so "Archive <name>?" is waiting when you open the babysitter.
+- The babysitter no longer pings idle sessions every 30 minutes unless you ask it to.
+
+### Details
+
+- **babysitter: stay quiet.** A new section treats child notes, sibling messages, timer wakes and held notes as input for the log, not the reply. It writes only for a done note, a merge conflict it could not resolve, a User-only question, or a contradiction. A turn that needs nothing from the user ends with no text.
+- **Briefs:** no round reports. A child messages the babysitter only for its done note, a blocker a sibling must fix, or a new shared part.
+- **Done flow:** a child sends a 2-line done note when its work lands, without asking first, and no longer archives itself. The babysitter checks that the work landed, then ends with "Merge now?" or "Archive <name>?". Why: the app sends the parent no note of its own for a turn the user drove.
+- **Cache keep-alive** is off by default and set up only on request.
+- Not yet seen: a live babysitter run with the new wording.
+
 ## 0.2.31
 
 ### In plain words
