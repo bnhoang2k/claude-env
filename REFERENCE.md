@@ -24,8 +24,8 @@ Call a skill as `<group>:<skill>`.
   Skills: `models:concept-to-object`, `models:build-models`, `models:break-models`, `models:break-scene`.
 - **workflow**: planning, review, documentation and hand-off skills for long agent-driven work.
   Skills: `workflow:archive-plans`, `workflow:babysitter`, `workflow:behavior-tests`, `workflow:blind-panel`, `workflow:brainstorming`, `workflow:handoff`, `workflow:llm-pipeline-spike`, `workflow:new-project`, `workflow:overnight`, `workflow:plan-review`, `workflow:prior-art-check`, `workflow:project-dashboard`, `workflow:publish-public`, `workflow:recall`, `workflow:subagent-driven-development`, `workflow:systematic-debugging`, `workflow:threeway`, `workflow:where-are-we`, `workflow:workflow-fanout-budget`, `workflow:writing-plans`, `workflow:writing-project-docs`.
-- **figures**: isometric technical figures and product reveals built as interactive pages.
-  Skills: `figures:anatomy`, `figures:anatomy-reveal`, `figures:hairline-create`.
+- **figures**: isometric technical figures, product reveals and illustrated articles built as interactive pages.
+  Skills: `figures:anatomy`, `figures:anatomy-reveal`, `figures:hairline-create`, `figures:write-article`.
 - **bnhoang2k**: installs the five groups above. It has no skills of its own.
 
 ## What each skill needs
@@ -60,7 +60,7 @@ python3 plugins/models/skills/break-models/scripts/preflight.py
 | `ui-suite:taste` | `python3`, to seed and check `~/.claude/taste/` | The taste folder cannot be seeded or checked; edit its files by hand |
 | `ui-suite:ui-taste` | `python3`, for the `ui-taste-inject` hook and the seed script. Optional: the `taste-skill` plugin (see Plugins) | The hook does not paste taste in; read the skill by hand |
 | `ui-suite:lint-ui` | Node and `npx`. The first run downloads `lintapple@0.1.20` from the npm registry and Chromium (about 94 MB), so it needs network. `python3` serves loose HTML pages | No measured lint, so a page cannot pass `lint-ui-gate` |
-| `ui-suite:inspo-sweep` | The Mobbin MCP connector. Web search is optional | Without Mobbin it searches the open web only |
+| `ui-suite:inspo-sweep` | Web search. The Mobbin MCP connector for UI ideas | Without Mobbin a UI idea searches the open web only |
 | `ui-suite:break-ui` | Nothing to install. A browser tool is optional, for screenshots | Findings are reasoned from the CSS and marked as not seen |
 | `ui-suite:unify-ui` | `python3`, `rg` (ripgrep, https://github.com/BurntSushi/ripgrep#installation), Node, Google Chrome (https://www.google.com/chrome/) or Chromium (`CHROME_PATH`, else `google-chrome`, `chromium` or `chromium-browser` on the PATH, else the macOS app), Pillow (`python3 -m pip install Pillow`) for `crop.py` | The code scan needs `rg`; the screenshot step stops with `needs Google Chrome or Chromium: set CHROME_PATH`; `crop.py` prints `needs Pillow` |
 | `ui-suite:ui-iteration-guardrail` | Nothing | Nothing |
@@ -103,6 +103,7 @@ python3 plugins/models/skills/break-models/scripts/preflight.py
 | `figures:anatomy` | Node, and Google Chrome (https://www.google.com/chrome/) or Chromium for the capture and check scripts (`CHROME_PATH`; Playwright's Chromium cache is also searched) | No screenshots or checks; the build scripts still run |
 | `figures:anatomy-reveal` | Node 20 or newer, `npm`, Google Chrome (https://www.google.com/chrome/), Chromium or Edge (`CHROME_PATH`), `ffmpeg` (`FFMPEG`; https://ffmpeg.org/download.html), ImageMagick 7, the `magick` command (`MAGICK`; https://imagemagick.org/script/download.php). Preflight | Stops with the `needs` lines |
 | `figures:hairline-create` | Node. `look.mjs` also needs Chrome (https://www.google.com/chrome/), or Playwright's Chromium, and network once: it installs `playwright-core` into a cache folder (`HAIRLINE_LOOK_CACHE` moves it) | Check with `validate.mjs` and do the look by hand, as `look.md` says |
+| `figures:write-article` | Nothing of its own. The project's build and test tools; Claude in Chrome for the image and review models; the skills it names for checks | Steps that need a chat model or a named skill are done by hand or skipped, and the report says so |
 
 ### Plugins
 
@@ -125,6 +126,7 @@ Third-party plugins are not bundled with claude-env and nothing declares them. I
 ## Groups that use each other
 
 - `ui-suite:explain-as-machine` uses the `figures` plugin (the `anatomy` skill).
+- `figures:write-article` points at skills in `ui-suite`, `workflow`, `models` and `motion` for its checks and its review loop.
 - The intake leak scan in `motion:steal-mechanism` uses the `workflow` plugin's publish scripts. It finds them beside the `motion` plugin, in a checkout of this repo and in the plugin cache. Set `PUBLISH_PUBLIC_SCRIPTS` only when that lookup fails (see the table below).
 
 The `bnhoang2k` plugin installs all five, so the dependencies are met. If you install a single group, install the one it uses too.

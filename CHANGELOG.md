@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.33
+
+### In plain words
+
+- Asking for inspiration now works for anything you make: an ad, an animation, a 3D object, a figure or a brand look, not only app screens.
+- New skill: write an illustrated article from one question, with the author's own words leading and every picture checked.
+- The article skill lists the problems the first article ran into, so the next one does not repeat them.
+
+### Details
+
+- **ui-suite:inspo-sweep: any subject.** The description now covers visual references for anything the user makes. A non-UI angle set (portfolios, video, makers' breakdowns, small makers, one sideways angle) joins the UI set; Mobbin is used for UI ideas only. Agents cite only pages they opened, and web images come from the page's Open Graph image or a YouTube thumbnail. README and REFERENCE follow.
+- **New skill `figures:write-article`.** Nine steps with gates and seven hard rules, with `process.md`, `preferences.md`, `layout-moves.md`, `questions.md` and `checks.md`. `pitfalls.md` records what broke while building the first article, grouped by step, each with the rule that prevents it and the check that catches it.
+- **babysitter:** the keep-alive step is shorter.
+
 ## 0.2.32
 
 ### In plain words

@@ -1,6 +1,6 @@
 ---
 name: inspo-sweep
-description: Use when the user wants visual inspiration for a UI idea ("find inspiration", "mobbin this", "what do other apps do for X"), or unasked after a look is rejected twice. Returns cited links grouped by idea. Not for product prior art (use workflow:prior-art-check).
+description: Use when the user wants visual references for anything they make (UI, ad, motion, 3D, figure, brand look), as in "find inspiration", "inspo", "mobbin this", or unasked after a look is rejected twice. Returns one review page of cited images. Not for tool prior art (workflow:prior-art-check) or rebuilding one motion (motion:steal-mechanism).
 ---
 
 # Inspiration sweep
@@ -10,7 +10,10 @@ The main loop sorts the results. No agent saves, comments or creates collections
 
 ## 1. Pick the angles
 
-Write 8-10 angles from the user's idea, each a different way in. Spread them:
+Write 8-10 angles from the user's idea, each a different way in. Mobbin holds app and web
+screens only, so use it for a UI idea and skip it for anything else.
+
+**A UI idea.** Spread the angles:
 
 - **Mobbin screens** (web and ios): the kind of screen in plain words, with the kind of app
   ("workflow automation builder canvas", "CI pipeline run graph").
@@ -20,6 +23,21 @@ Write 8-10 angles from the user's idea, each a different way in. Spread them:
   with screenshots, open-source examples.
 - One **sideways** angle: the same shape in another domain (a delivery tracker for a pipeline,
   a transit map for a flow).
+
+**Anything else** (an ad or commercial, motion, a 3D object or scene, a figure, a brand look).
+Spread the angles over the places where that craft is shown, all through web search:
+
+- **Portfolios** (2-3 angles): Behance, Dribbble, ArtStation, and studio sites for the craft.
+- **Video** (2-3 angles) for anything that moves: Vimeo staff picks and showreels, YouTube,
+  brand campaign pages.
+- **Makers' breakdowns** (1 angle): how-it-was-made posts, so each result shows a technique.
+- **Small makers** (1 angle): solo artists and small studios, whose methods a solo maker can
+  copy.
+- One **sideways** angle: the same effect in another medium (a watch ad's macro pass for a
+  stapler, a film title sequence for a product reveal).
+
+Split angles by direction (minimal, dramatic, playful, surreal) or by subject when the user
+names more than one.
 
 ## 2. Run the workflow
 
@@ -31,10 +49,11 @@ message. Each agent's brief:
 - Its one angle and the tool to use. Mobbin: load the tools with ToolSearch "mobbin search",
   use mode "deep", read the returned images (never describe from metadata), cite each
   `mobbin_url`, and copy any `ai_usage_notice` word for word. Web: WebSearch mode "standard",
-  cite the page URL.
+  cite the page URL. Cite only pages it opened; never write a title, maker or URL from memory.
 - Return 5-10 strong results only, as `{title, url, shows, steal, score 1-5}`: what the visual
   shows (from looking at it) and the one idea worth taking. For Mobbin, also return the
-  result's `image_url`; for the web, an image URL from the page when one exists.
+  result's `image_url`; for the web, an image URL from the page when one exists (the page's
+  Open Graph image; for YouTube, `https://img.youtube.com/vi/<id>/hqdefault.jpg`).
 - Read-only on every service.
 
 ## 3. One review page (always)
@@ -53,5 +72,5 @@ the user can review at a glance:
 
 ## 4. Report
 
-In chat: the page link, the 3 ideas that matter most for the user's design, and one next
+In chat: the page link, the 3 ideas that matter most for what the user is making, and one next
 step. Show any Mobbin `ai_usage_notice` verbatim, as its own block.

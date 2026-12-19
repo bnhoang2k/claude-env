@@ -1,6 +1,6 @@
 # claude-env
 
-46 skills for Claude Code: build UI, motion, 3D models and technical figures, and run long
+47 skills for Claude Code: build UI, motion, 3D models and technical figures, and run long
 multi-agent jobs without losing the plan or the budget.
 
 <!-- picture: a few things these skills made -->
@@ -35,7 +35,7 @@ Find what a screenshot hides: overlaps, bad data, drift between screens, fixes t
 
 - `ui-suite:lint-ui`: measure a page for overlapping text, tiny buttons and low contrast.
 - Tool `ui-check.mjs`: runs lint-ui's two measured checks over several pages in one command, and serves `.html` files itself.
-- `ui-suite:inspo-sweep`: search Mobbin and the web cheaply for how other apps handle a UI idea, with cited links.
+- `ui-suite:inspo-sweep`: search cheaply for visual references for anything you are making (a UI, an ad, motion, a 3D object), and put the cited images on one review page.
 - `ui-suite:break-ui`: feed a screen worst-case data (long names, emoji, zero items) and list what broke.
 - `ui-suite:unify-ui`: find screens that build the same thing two ways, and merge them.
 - `ui-suite:ui-iteration-guardrail`: list what must not break before a fix, and check it after each try.
@@ -58,6 +58,7 @@ When prose is not enough, from a quick sketch to a finished figure.
 - `figures:anatomy`: a finished isometric figure for docs, a blog or a landing page.
 - `figures:anatomy-reveal`: a real object as a page you can turn and take apart, plus a short reveal video.
 - `figures:hairline-create`: a thin-line isometric figure that follows the pointer.
+- `figures:write-article`: an illustrated article, from one question to a checked page with its own layout.
 
 ## Make motion feel right
 
