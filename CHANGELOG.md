@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.34
+
+### In plain words
+
+- The UI checks remember which folders hold production UI for the whole repo, so a new worktree no longer asks you again.
+- Answers you already gave inside a worktree still count.
+- The UI checks no longer mistake a shell variable such as `$HOME` for a folder and ask about it.
+
+### Details
+
+- **UI gates: one folder record per repo.** `lib/ui_scope.py` keeps `.claude/ui-gates.json` in the repo's main checkout, and every worktree reads and writes it there. Records that older versions left in worktrees are read too; the main checkout's answer wins.
+- **Shell variables:** a path that starts with an unexpanded variable is skipped unless a file or folder really has that name, `$HOME` is expanded, and saved variable names are dropped on the next write.
+
 ## 0.2.33
 
 ### In plain words
