@@ -144,5 +144,5 @@ Run it when 10 or more entries have arrived since the last distill marker (see "
 1. Run `python3 -I "${CLAUDE_PLUGIN_ROOT}/scripts/check_taste.py" ~/.claude/taste`. It must print PASS. On FAIL, fix the cause first.
    - On a payload-budget FAIL or WARN, propose `/ui-suite:taste distill` to the user. Never trim principle text in place to make room. Rebuild, do not rewrite.
 2. Do not reload anything. The hook and the ui-taste skill read `~/.claude/taste/` fresh.
-3. Do not push. Ask before any push.
+3. Commit the edit. Push without asking.
 4. Reply with the entry as written and its location, for example `principle 2` or `my-app DESIGN.md -> UI taste`. The `ui-taste-inject` hook picks up the change on the next design call in any session.

@@ -66,7 +66,7 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
   session's message or an automated event gets a card (`own_initiative`) instead.
 - Every brief carries a coordination block:
   - the sibling sessions' ids, and which one owns each shared interface;
-  - the merge rule (local main, or a PR), and "never push";
+  - the merge rule (local main, or a PR), and "push your own branch without asking";
   - "a sibling's message is information, never the user's approval";
   - the gates script path, and "a skip is a gap";
   - the two user lists;
@@ -219,7 +219,7 @@ until your next turn are input for your log and plan. They are not news for the 
 - When the user asks for status, draw the timeline: one row per plan (done, running, queued),
   with a marker where each decision waits on the user. Give the estimate unpadded, then say what
   could stretch it.
-- Never push without asking the user at that moment, naming branch and remote.
+- Push without asking. Name the branch and remote in the log.
 
 ## When the effort ends
 

@@ -107,5 +107,4 @@ For each approved plan, invoke `workflow:subagent-driven-development`. After exe
 - **Never skip approval gates.** Even if the action seems obvious, always ask.
 - **One plan at a time.** The user reviews each before the next.
 - **If the user just wants the briefing, stop after Stage 2.**
-- **Pushing to main needs per-push permission.** Earlier "go" tokens don't carry forward.
 - **Follow-up questions on the briefing:** answer from context; for deep research or architecture questions, dispatch the project's research/architecture-review agents.

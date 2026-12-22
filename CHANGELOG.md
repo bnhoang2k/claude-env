@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.35
+
+### In plain words
+
+- Claude pushes finished, tested work without stopping to ask you first.
+- You are still asked before a push to `main`, and before anything is released to a public repo.
+
+### Details
+
+- **babysitter:** each session pushes its own branch, and the log names the branch and remote.
+- **subagent-driven-development:** the finish step pushes and opens a pull request without a question.
+- **recall and ui-suite:taste:** the ask-before-push lines are gone.
+- **Unchanged:** the `pre-push-confirm-main` hook, `overnight` (it still never pushes) and `publish-public`.
+
 ## 0.2.34
 
 ### In plain words

@@ -26,9 +26,8 @@ session parked on a question costs their whole day and buys nothing.
 
 Four things stop you, and only these: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
-that norms say you ask about first (a merge, a push to a shared branch, a
-publish); and a plan so broken that every path forward is a guess. For those,
-stop and ask.
+that norms say you ask about first (a merge, a publish); and a plan so broken
+that every path forward is a guess. For those, stop and ask.
 
 ## When to Use
 
@@ -78,7 +77,7 @@ digraph process {
     "More tasks remain?" [shape=diamond];
     "Final review and finish: read references/final-review.md" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
-    "Finish: ask before push, then open a PR with gh; with no remote, merge into local main" [shape=box style=filled fillcolor=lightgreen];
+    "Finish: push, then open a PR with gh; with no remote, merge into local main" [shape=box style=filled fillcolor=lightgreen];
 
     "Setup: worktree, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
@@ -94,7 +93,7 @@ digraph process {
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Final review and finish: read references/final-review.md" [label="no"];
     "Final review and finish: read references/final-review.md" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Finish: ask before push, then open a PR with gh; with no remote, merge into local main";
+    "Final review clean: delete this plan's workspace" -> "Finish: push, then open a PR with gh; with no remote, merge into local main";
 }
 ```
 

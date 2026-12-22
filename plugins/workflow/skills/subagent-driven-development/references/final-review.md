@@ -27,7 +27,7 @@ Adjudicate any residual findings as in the fix loop's breaker
 ones and ledger what you decided. Only the four things that stop a running
 plan (top of SKILL.md) stop you here. There is no second fix wave —
 residual load-bearing findings surface to your human partner when
-the finish step (ask before push, then open a PR with `gh`) presents the options.
+the finish step (push, then open a PR with `gh`) presents the options.
 
 ### Finish
 
@@ -45,4 +45,4 @@ delete this plan's workspace (`rm -rf <workspace>`) — the git history is
 the record now. Sibling directories belong to other plans; leave them
 alone.
 
-Finish: ask before push, then open a PR with `gh`; with no remote, merge into local main.
+Finish: push, then open a PR with `gh`; with no remote, merge into local main.
