@@ -138,9 +138,12 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
 - UI checks (`ui-suite:lint-ui`, `ui-suite:break-ui`) run once, in the session that built
   the UI. Never run them again on merged work. The UI gates do not count a git merge,
   checkout or restore as a UI change.
-- **"Merge now?" and nothing else.** When a session reports done with a handoff for the
-  next piece, ask only "Merge now?". Skip the question when the user already said to merge
-  in this babysitter session. Then merge, run the gates script, log the counts and clean up.
+- **Merge, or ask "Merge now?" and nothing else.** When the user's rules allow merging in this
+  repo without asking and every condition holds, merge, log the proof and clean up. Otherwise
+  ask only "Merge now?" and name the condition that failed. Skip the question when the user
+  already said to merge in this babysitter session. After a merge, run the gates script (or
+  reuse its log, as above) and log the counts.
+- Run one full gates run at a time. Parallel runs overload the machine and cause false failures.
   Do not bundle starting, archiving or duplicating the next session into the question: the
   user often continues in that session, or has already started the next one from its
   handoff.
@@ -155,8 +158,8 @@ a suggested fix.
 ## Archive and clean up
 
 A session under the babysitter sends you a done note when its work lands (the brief's done
-line). When one arrives, check that its work landed (step 1). If it still needs a merge, ask
-"Merge now?" first. Once it has landed, end your turn with only "Archive <name>?" as the
+line). When one arrives, check that its work landed (step 1). If it still needs a merge,
+follow the merge rule in "Verify every merge" first. Once it has landed, end your turn with only "Archive <name>?" as the
 closing question, so the button waits there for the user. On yes, do steps 2-5. Ask about
 several done sessions in one AskUserQuestion with multiSelect.
 

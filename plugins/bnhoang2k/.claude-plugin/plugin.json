@@ -1,7 +1,7 @@
 {
   "name": "bnhoang2k",
   "description": "Installs the whole claude-env set: ui-suite, motion, models, workflow and figures",
-  "version": "0.2.35",
+  "version": "0.2.36",
   "author": {
     "name": "claude-env maintainers"
   },

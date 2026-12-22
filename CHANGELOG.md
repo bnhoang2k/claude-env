@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.36
+
+### In plain words
+
+- When your own rules allow it, the babysitter merges checked work without asking you first.
+- When it does ask, it tells you which condition was not met.
+- It runs one full set of checks at a time, so an overloaded computer causes fewer false failures.
+
+### Details
+
+- **babysitter:** "Merge now?" is asked only when the user's rules do not allow the merge or a condition fails. Without such a rule, it asks as before.
+
 ## 0.2.35
 
 ### In plain words
