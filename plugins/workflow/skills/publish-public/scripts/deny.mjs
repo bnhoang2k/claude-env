@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, readlinkSync, realpathSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 import { configDir, isBinary } from "./util.mjs";
 
 export { configDir };
@@ -105,9 +106,63 @@ export function scanText(text, rules) {
   return out;
 }
 
-/** Printable ASCII runs of 4 or more characters, like `strings`, one per line. */
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** A zlib stream's content, or null when the bytes are not exactly one whole stream. */
+function inflateWhole(bytes) {
+  try {
+    const { buffer, engine } = inflateSync(bytes, { info: true });
+    return engine.bytesWritten === bytes.length ? buffer : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where the text of a compressed PNG chunk starts (zTXt, iTXt, iCCP), or -1 when the chunk is not compressed. */
+function packedAt(type, data) {
+  const nul = data.indexOf(0); // the keyword or profile name ends here
+  if (nul < 0) return -1;
+  if (type === "zTXt" || type === "iCCP") return nul + 2;
+  if (type !== "iTXt" || data[nul + 1] !== 1) return -1;
+  const lang = data.indexOf(0, nul + 3);
+  const keyword = lang < 0 ? -1 : data.indexOf(0, lang + 1);
+  return keyword < 0 ? -1 : keyword + 1;
+}
+
+/**
+ * The bytes of a PNG that can hold text: every chunk but the pixels (IDAT), with compressed text unpacked, and whatever follows the image.
+ * Compressed pixels are close to random, so a large picture holds runs that look like an email address by chance.
+ * Null when the file is not a well-formed PNG, or its pixel chunks hold anything but one zlib stream: the caller then scans every byte.
+ */
+function pngText(bytes) {
+  if (!bytes.subarray(0, 8).equals(PNG_SIGNATURE)) return null;
+  const text = [];
+  const pixels = [];
+  for (let at = 8; at + 12 <= bytes.length; ) {
+    const end = at + 12 + bytes.readUInt32BE(at);
+    if (end > bytes.length) return null;
+    const type = bytes.toString("latin1", at + 4, at + 8);
+    const data = bytes.subarray(at + 8, end - 4);
+    if (type === "IDAT") pixels.push(data);
+    else {
+      text.push(bytes.subarray(at, end));
+      const from = packedAt(type, data);
+      const unpacked = from < 0 ? null : inflateWhole(data.subarray(from));
+      if (from >= 0 && !unpacked) return null;
+      if (unpacked) text.push(unpacked);
+    }
+    at = end;
+    if (type !== "IEND") continue;
+    if (!inflateWhole(Buffer.concat(pixels))) return null;
+    return Buffer.concat([...text, bytes.subarray(end)].flatMap((b) => [b, Buffer.from([0])]));
+  }
+  return null;
+}
+
+/** Printable ASCII runs of 4 or more characters, like `strings`, one per line. A PNG's compressed pixels are left out. */
 function printableRuns(file) {
-  return (readFileSync(file).toString("latin1").match(/[\t\x20-\x7e]{4,}/g) ?? []).join("\n");
+  const bytes = readFileSync(file);
+  return ((pngText(bytes) ?? bytes).toString("latin1").match(/[\t\x20-\x7e]{4,}/g) ?? []).join("\n");
 }
 
 /** Hits in every file under dir, as { file, line, rule, text }. Skips .git/.

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.37
+
+### In plain words
+
+- The babysitter opens a small live page that shows how busy your Mac is and which agent uses what. Point at an agent to see what it works on.
+- Each agent has its own row over time, so you can see how long it waited, what it waited for, and what ran.
+- Agents that stopped to ask you something show as waiting for you, with the question and how long it has waited.
+- Heavy jobs now share one line, and the longest wait goes first, so agents overload the Mac less often.
+- Publishing no longer refuses a large picture because its pixels look like an email address by chance.
+
+### Details
+
+- **babysitter: the load page (macOS only).** `scripts/load/serve.py start` serves `localhost:7311`. It shows CPU, GPU and memory by agent, sessions nested by hand, and the last 10 minutes or hour. It uses the Python standard library only, answers this Mac alone, changes nothing in your sessions, and stops after an hour with nobody watching. An agent stuck on a permission prompt still shows as working.
+- **babysitter: `scripts/turn.py`.** `turn.py graphics|code [--all] -- <command>` waits for a turn, runs the command and gives the turn back. Every brief now tells sessions to use it.
+- **publish-public:** the deny scan skips the compressed pixels of a well-formed PNG. It still reads text notes, camera data, unknown chunks and anything after the image.
+
 ## 0.2.36
 
 ### In plain words

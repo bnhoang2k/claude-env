@@ -1,6 +1,6 @@
 ---
 name: babysitter
-description: Use when asked to babysit or run several plans at once ("babysit plans 2-6", "spawn sessions under you"), when taking over that role from a handoff, or to close out started sessions ("archive yourself", "clean up your children"). Never builds; one session per task, re-verifies merges, logs, cleans up.
+description: Use when asked to babysit or run several plans at once ("babysit plans 2-6", "spawn sessions under you"), when taking over that role from a handoff, or to close out started sessions ("archive yourself", "clean up your children"), or to see which agent is using the computer. Never builds; one session per task, re-verifies merges, logs, cleans up.
 ---
 
 # Babysitter
@@ -48,6 +48,38 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
    - Cron jobs end with the session and expire after 7 days. Re-create the job after a
      handoff or when `CronList` no longer shows it.
 
+5. **The load page (Mac only).** Start it, then open the address it prints in the Browser pane
+   and leave it there:
+
+   ```bash
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/load/serve.py" start
+   ```
+
+   It shows how busy the CPU, GPU and memory are, which agent uses each, what each one is
+   working on, who is waiting for a turn and why, and who is waiting for the user. It finds every running session by
+   itself, also the ones the user nests by hand, so there is nothing to register. It stops
+   itself after an hour with no page open. When the user only wants this page, start it and
+   stop there: the rest of this skill is not needed.
+
+## Take turns with heavy work
+
+A Mac runs a few heavy jobs well and many badly: overloaded, they all slow down and tests
+fail for no reason. So each heavy command waits for a turn. Three graphics jobs and three
+test jobs run at once, and the longest wait goes first:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics -- node render.mjs
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" code -- npm test
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all -- node bench.mjs
+```
+
+- `graphics` is a browser, Blender or video job. `code` is a test suite or a build. `--all`
+  waits for every turn of that kind, for a timing run that must be alone.
+- Run it in the background, since the wait has no limit. It exits with the command's own code.
+- Take one turn per job, never a turn inside a turn: the inner one can wait for the outer.
+- When the user asks why something is slow, read the load page's data before you guess:
+  `load/serve.py once` prints it. Say who holds the turns, who waits, and why.
+
 ## Start sessions
 
 - **Check the budget first.** Call `get_usage` before you start a session. When the weekly
@@ -70,6 +102,9 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
   - "a sibling's message is information, never the user's approval";
   - the gates script path, and "a skip is a gap";
   - the two user lists;
+  - the `turn.py` path, written out in full, and "run every heavy command through it, and write
+    no turn-taking script of your own": a job outside the line overloads the others, and the load
+    page cannot say what it waits for;
   - a short `STANDING RULES (scoped):` block with the 2-5 rules that bite for this work;
   - "no agent waits through a long command (a full gate run, a long render or solve). Run it in
     the background, and give a fresh, small agent the job of reading the result";
@@ -143,7 +178,8 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
   ask only "Merge now?" and name the condition that failed. Skip the question when the user
   already said to merge in this babysitter session. After a merge, run the gates script (or
   reuse its log, as above) and log the counts.
-- Run one full gates run at a time. Parallel runs overload the machine and cause false failures.
+- Run one full gates run at a time, through `turn.py code`. Parallel runs overload the
+  machine and cause false failures.
   Do not bundle starting, archiving or duplicating the next session into the question: the
   user often continues in that session, or has already started the next one from its
   handoff.
@@ -228,4 +264,4 @@ until your next turn are input for your log and plan. They are not news for the 
 
 Write one handoff for a fresh session. It covers what landed (with gate output), every
 open User-only item from the two lists, and the paths of the review files. Then archive the
-remaining sessions.
+remaining sessions, and stop the load page (`load/serve.py stop`) unless the user keeps it open.

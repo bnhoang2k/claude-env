@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-rung="2" data-look="quiet">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac load</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="page" class="waiting">
+  <header>
+    <div class="lead">
+      <h1 id="headline">Reading your Mac</h1>
+      <p id="subline">&nbsp;</p>
+    </div>
+    <button id="live" hidden>Back to live</button>
+    <p id="clock" role="status"><span id="pulse"></span><span id="clock-text">Starting</span></p>
+  </header>
+
+  <section class="meters" aria-label="In use now">
+    <div class="meter wide">
+      <p class="title">CPU <button class="why" id="why" aria-label="What a square means" aria-describedby="why-text"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5v.1"/></svg></button></p>
+      <p class="total" id="cpu-total">&nbsp;</p>
+      <div id="cores" class="cores"></div>
+    </div>
+    <div class="meter">
+      <p class="title">GPU</p>
+      <p class="total" id="gpu-total">&nbsp;</p>
+      <div id="gpu" class="bar"></div>
+    </div>
+    <div class="meter">
+      <p class="title">Memory</p>
+      <p class="total" id="memory-total">&nbsp;</p>
+      <div id="memory" class="bar"></div>
+    </div>
+  </section>
+
+  <section class="past" aria-label="History">
+    <div class="tabs" role="radiogroup" aria-label="Show in the history">
+      <button role="radio" data-metric="cpu" aria-checked="true">CPU</button>
+      <button role="radio" data-metric="gpu" aria-checked="false" tabindex="-1">GPU</button>
+      <button role="radio" data-metric="memory" aria-checked="false" tabindex="-1">Memory</button>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="slider" aria-label="Look back in time"
+         aria-valuemin="-600" aria-valuemax="0" aria-valuenow="0" aria-valuetext="Now">
+      <canvas id="history"></canvas>
+    </div>
+    <div id="jobs" class="jobs" role="group" aria-label="Who waited and who had a turn" hidden></div>
+    <div class="over"><i id="needle"></i></div>
+    <div class="tabs across" role="radiogroup" aria-label="How far back">
+      <button role="radio" data-range="600" aria-checked="true">10 min</button>
+      <button role="radio" data-range="3600" aria-checked="false" tabindex="-1">1 hour</button>
+    </div>
+    <p class="axis"><span id="axis-from">10 min ago</span><span id="axis-mid">5 min ago</span><span>Now</span></p>
+  </section>
+
+  <div class="lists" id="lists" data-show="agents">
+    <div class="tabs across pick" role="radiogroup" aria-label="Show">
+      <button role="radio" data-show="agents" aria-checked="true">Agents</button>
+      <button role="radio" data-show="turns" aria-checked="false" tabindex="-1">Waiting<span id="waiting-count"></span></button>
+    </div>
+    <section class="agents" aria-label="Agents">
+      <div class="row head" aria-hidden="true">
+        <span class="who">Agent</span><span class="trend" id="trend-head">CPU</span>
+        <span>Cores</span><span>GPU</span><span>Memory</span>
+      </div>
+      <div id="list" class="list" role="list"></div>
+    </section>
+    <section class="turns" aria-label="Waiting and turns">
+      <div id="turns" class="list" role="list"></div>
+    </section>
+  </div>
+</main>
+<span id="why-text" role="tooltip" hidden>Each square is one core of work. macOS keeps moving programs between cores, so a square shows how much is used, not which core.</span>
+<aside id="card" aria-live="off" hidden></aside>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -80,7 +80,7 @@ python3 plugins/models/skills/break-models/scripts/preflight.py
 | `models:break-models` | Blender 5.0 or newer (https://www.blender.org/download/; `blender` on the PATH, or `BLENDER` set to the executable, or the macOS app at `/Applications/Blender.app`) and Pillow (`python3 -m pip install Pillow`). Preflight | Stops with the `needs` lines |
 | `models:break-scene` | Same as `models:break-models`, and the Agent tool for the blind cold read. Preflight | Stops with the `needs` lines |
 | `workflow:archive-plans` | Nothing to run | Files any spec and plan you name |
-| `workflow:babysitter` | Claude desktop app session tools (`start_session`, `get_usage`), the `SendMessage` and `CronCreate` tools, and `git`. A notes repo is optional | Cannot start or watch other sessions; run the plans one at a time yourself |
+| `workflow:babysitter` | Claude desktop app session tools (`start_session`, `get_usage`), the `SendMessage` and `CronCreate` tools, and `git`. A notes repo is optional. The load page needs macOS and Python 3.9 or newer | No load page off a Mac. Without the session tools: cannot start or watch other sessions; run the plans one at a time yourself |
 | `workflow:behavior-tests` | Nothing to run beyond the project's own test runner | Write the tests by hand and plant the fault yourself |
 | `workflow:blind-panel` | The Agent tool, for the reviewer subagents | No blind reviewers; review the artifact yourself |
 | `workflow:brainstorming` | Nothing to run. Optional: Node for the visual companion, and the Agent tool for the builder check. | Talk the design through by hand before any code |

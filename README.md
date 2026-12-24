@@ -89,7 +89,7 @@ Say what feels off in your own words ("it just randomly appears", "it teleports"
 Big jobs fan out to many agents. Keep the cost known up front and the review honest.
 
 - `workflow:workflow-fanout-budget`: cap agents, models and cost before a multi-agent run starts.
-- `workflow:babysitter`: run several plans at once, one session each, and check every merge.
+- `workflow:babysitter`: run several plans at once, one session each, and check every merge. A live page shows which agent uses the CPU, GPU and memory, and who waits for a turn (Mac).
 - `workflow:overnight`: keep a plan running while you are away, write every open question in one morning file, and end with a handoff.
 - `workflow:blind-panel`: send reviewers with no context at a plan or change, and compare what they find.
 - `workflow:plan-review`: one reviewer reads a spec or plan against the real code before you build it.
