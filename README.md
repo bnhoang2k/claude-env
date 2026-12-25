@@ -80,7 +80,7 @@ Say what feels off in your own words ("it just randomly appears", "it teleports"
 <!-- picture: a break-models finding -->
 
 - `models:concept-to-object`: take an idea from a layered Gemini picture to a 3D object: which parts go to Meshy and which to Blender, the prompts for view sheets, and one thinning pass at the end that refuses cracked copies.
-- `models:build-models`: when you ask for a 3D model, ask first whether to build it in Blender through model-kit.
+- `models:build-models`: when you ask for a 3D model, ask first whether to build it in Blender through model-kit or in code from real photos.
 - `models:break-models`: turn a model around and list parts that float, sink, poke through or vanish.
 - `models:break-scene`: check that a whole room makes sense: sizes, gaps, what stands where.
 

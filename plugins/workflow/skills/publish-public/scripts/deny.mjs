@@ -159,10 +159,52 @@ function pngText(bytes) {
   return null;
 }
 
-/** Printable ASCII runs of 4 or more characters, like `strings`, one per line. A PNG's compressed pixels are left out. */
+const EXR_START = Buffer.from([0x76, 0x2f, 0x31, 0x01, 0x02]);
+const EXR_LONG_NAMES = 0x04; // the one flag a plain picture may carry; the others mean tiles, depth samples or several parts
+const EXR_ZIP = new Set([2, 3]); // compression codes whose blocks are zlib streams: one line, or 16 lines
+
+/**
+ * The bytes of an OpenEXR picture that can hold text: the header, the table of blocks, every block's own header, and whatever follows the
+ * last block. A block that is not exactly one zlib stream stays in too: it is stored as it is, or holds more than pixels.
+ * Null when the file is not a one-part, untiled, zip-compressed picture whose table names its blocks in file order: the caller then scans every byte.
+ */
+function exrText(bytes) {
+  if (!bytes.subarray(0, 5).equals(EXR_START) || (bytes[5] & ~EXR_LONG_NAMES) !== 0 || bytes[6] !== 0 || bytes[7] !== 0) return null;
+  let at = 8;
+  let zip = false;
+  while (bytes[at] !== 0) { // each attribute: name, type, size, value; an empty name ends the header
+    const type = bytes.indexOf(0, at) + 1;
+    const size = type === 0 ? 0 : bytes.indexOf(0, type) + 1;
+    if (size === 0 || size + 4 > bytes.length) return null;
+    const next = size + 4 + bytes.readUInt32LE(size);
+    if (next >= bytes.length) return null;
+    if (bytes.toString("latin1", at, size) === "compression\0compression\0") zip = next === size + 5 && EXR_ZIP.has(bytes[size + 4]);
+    at = next;
+  }
+  const table = at + 1;
+  if (!zip || table + 8 > bytes.length) return null;
+  const first = Number(bytes.readBigUInt64LE(table));
+  if (first <= table || first > bytes.length || (first - table) % 8 !== 0) return null;
+  const text = [];
+  let from = 0; // what is kept runs on from here, so text that crosses two kept parts stays whole
+  at = first;
+  for (let entry = table; entry < first; entry += 8) {
+    if (Number(bytes.readBigUInt64LE(entry)) !== at || at + 8 > bytes.length) return null;
+    const end = at + 8 + bytes.readUInt32LE(at + 4);
+    if (end > bytes.length) return null;
+    if (inflateWhole(bytes.subarray(at + 8, end))) {
+      text.push(bytes.subarray(from, at + 8), Buffer.from([0]));
+      from = end;
+    }
+    at = end;
+  }
+  return Buffer.concat([...text, bytes.subarray(from)]);
+}
+
+/** Printable ASCII runs of 4 or more characters, like `strings`, one per line. The compressed pixels of a PNG or an EXR are left out. */
 function printableRuns(file) {
   const bytes = readFileSync(file);
-  return ((pngText(bytes) ?? bytes).toString("latin1").match(/[\t\x20-\x7e]{4,}/g) ?? []).join("\n");
+  return ((pngText(bytes) ?? exrText(bytes) ?? bytes).toString("latin1").match(/[\t\x20-\x7e]{4,}/g) ?? []).join("\n");
 }
 
 /** Hits in every file under dir, as { file, line, rule, text }. Skips .git/.

@@ -21,8 +21,8 @@ import { assertConfigDir, listFiles as listUtil } from "./util.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GITLEAKS_CONFIG = path.join(HERE, "../data/gitleaks.toml");
-// A Python kit with Blender tests runs its whole suite on one core in about 25 minutes.
-const BUILD_TIMEOUT_MS = 3600000;
+// The limit stops a hung test, not a slow one: a large suite on a busy computer can need more than an hour.
+const BUILD_TIMEOUT_MS = 3 * 3600000;
 
 // The install, build and test commands, by the manifest publish.json's versionFrom names.
 export const BUILD_PRESETS = {
@@ -62,12 +62,13 @@ export function buildCommands(dir, versionFrom) {
 }
 
 /** Runs the versionFrom preset's install, build and test in dir, one command at a time, without a shell. */
-export async function defaultBuild(dir, versionFrom) {
+export async function defaultBuild(dir, versionFrom, timeoutMs = BUILD_TIMEOUT_MS) {
   for (const [cmd, ...args] of buildCommands(dir, versionFrom)) {
-    const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", timeout: BUILD_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 });
+    const r = spawnSync(cmd, args, { cwd: dir, encoding: "utf8", timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
     if (r.error || r.status !== 0) {
       const tail = `${r.stderr || ""}${r.stdout || ""}`.trim().slice(-300);
-      throw new Error(`${cmd} ${args.join(" ")} failed: ${r.error ? r.error.message : `exit ${r.status}`} ${tail}`.trim());
+      const why = r.error?.code === "ETIMEDOUT" ? `stopped at the time limit of ${timeoutMs / 60000} minutes` : r.error ? r.error.message : `exit ${r.status}`;
+      throw new Error(`${cmd} ${args.join(" ")} failed: ${why} ${tail}`.trim());
     }
   }
 }
@@ -321,7 +322,7 @@ export async function publish(privateRepo, opts = {}) {
   const report = {
     pass: false, version: "", changes: { added: [], changed: [], removed: [] }, checks: {},
     plants: { caught: 0, total: 0 }, findings: [], reviewFindings: [], missed: [], waivers: [], seed, dryRun, name: "", blindness: null, cost: 0,
-    review: null,
+    review: null, leftover: null,
   };
   const step = async (key, fn) => {
     try { await fn(); report.checks[key] = "pass"; } catch (e) { report.checks[key] = msg(e); throw e; }
@@ -436,7 +437,8 @@ export async function publish(privateRepo, opts = {}) {
     // The failing step recorded its message in report.checks.
   } finally {
     report.cost = totalCost();
-    rmSync(work, { recursive: true, force: true });
+    // A folder that cannot be removed must not hide which check failed.
+    try { rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { report.leftover = `${work} (${msg(e)})`; }
   }
   return report;
 }
@@ -525,6 +527,7 @@ export function formatReport(r) {
     L.push("", "Waivers used:");
     for (const w of r.waivers) L.push(`  ${w.file} line ${w.line}: ${w.why}`);
   }
+  if (r.leftover) L.push("", `Remove this folder by hand, it holds a copy of the export: ${r.leftover}`);
   L.push("");
   if (!r.pass) L.push("Result: FAIL. Nothing was staged.");
   else if (r.dryRun) L.push("Result: PASS. Dry run, so nothing was staged.");

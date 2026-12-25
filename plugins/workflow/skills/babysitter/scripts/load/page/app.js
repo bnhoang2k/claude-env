@@ -6,7 +6,6 @@ const OTHER = 'other', LEFT = 'left', SLOTS = 8;
 const GB = 2 ** 30;
 const METRICS = ['cpu', 'gpu', 'memory'];
 const LABEL = { cpu: 'CPU', gpu: 'GPU', memory: 'Memory' };
-const KIND = { graphics: 'Graphics', code: 'Tests and code' };
 const LOAD = 88, LINE = 22, MOST = 7;      // the history: pixels of load, then of each job line, and lines in view
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -275,21 +274,21 @@ function drawHistory() {
   g.globalAlpha = 1;
 }
 
-// Jobs over time: one line for each agent. An outlined stretch is a wait, a filled one is a turn.
+// Jobs over time: one line for each agent. An outlined stretch is a wait, a filled one ran.
 
 function stretches() {
   const now = state.now.t, byAgent = new Map();
   for (const s of [...state.spans].sort((a, b) => a.from - b.from)) {
     if (!byAgent.has(s.agent)) byAgent.set(s.agent, []);
     const mine = byAgent.get(s.agent), wait = !s.turn, end = s.to || now;
-    // Waits of one agent for the same kind of turn are one stretch, and so are the turns of a job that took them all
-    const same = mine.find((m) => m.kind === s.kind && m.wait === wait && (wait ? m.end >= s.from : m.text === s.text && Math.abs(m.from - s.from) < 3));
+    // Waits of one agent that overlap are one stretch
+    const same = wait && mine.find((m) => m.kind === s.kind && m.wait && m.end >= s.from);
     if (same) { same.end = Math.max(same.end, end); same.open ||= !s.to; same.jobs++; } else mine.push({ agent: s.agent, kind: s.kind, text: s.text, wait, from: s.from, end, open: !s.to, jobs: 1 });
   }
   for (const mine of byAgent.values()) {
     for (const w of mine) {
       if (!w.wait || w.open) continue;
-      // The end of a wait is seen a reading late, so it can overlap the turn that ended it
+      // The end of a wait is seen a reading late, so it can overlap the job that ended it
       const turn = mine.find((m) => !m.wait && m.kind === w.kind && m.from > w.from && m.from < w.end && w.end - m.from < 15);
       if (turn) w.end = turn.from;
     }
@@ -319,7 +318,7 @@ function inkOn(color) {
 function says(m, width) {
   if (!m.wait) { const text = width < 44 ? '' : cut(m.text || 'A job', width - 18); return text.length > 3 ? text : ''; }
   const time = lasted(m.end - m.from), word = m.open ? 'Waiting' : 'Waited', who = m.jobs > 1 && m.kind !== 'you' ? `${m.jobs} jobs ${word.toLowerCase()}` : word;
-  return fits([`${who} for ${turnOf(m.kind)}, ${time}`, m.kind === 'you' ? `For you, ${time}` : `${word} ${time}`, time], width);
+  return fits([`${who} ${waitsFor(m.kind)}, ${time}`, m.kind === 'you' ? `For you, ${time}` : `${word} ${time}`, time], width);
 }
 let tallest = 0;
 function drawJobs() {
@@ -366,7 +365,7 @@ function scrolled() {
   jobs.classList.toggle('more', jobs.scrollHeight > bottom + 4);
   [...jobs.children].forEach((row, i) => row.classList.toggle('away', (i + 1) * LINE <= top || i * LINE >= bottom));
 }
-// While a wait is pointed at, the turns that kept it waiting at that moment stay lit
+// While a wait is pointed at, the jobs that kept it waiting at that moment stay lit
 const kept = (m, t) => !m.wait && m.from <= t && (m.open || m.end > t);
 const inTheWay = (wait, t) => [...jobs.querySelectorAll('.turn')].map((b) => b.stretch).filter((m) => m.kind === wait.kind && kept(m, t));
 function dimJobs() {
@@ -416,7 +415,7 @@ function makeRow(id) {
   row.append(who, trend, el('span', 'cpu'), el('span', 'gpu'), el('span', 'memory'));
   return row;
 }
-const turnOf = (kind) => kind === 'you' ? 'you' : `a ${kind === 'code' ? 'test' : 'graphics'} turn`;
+const waitsFor = (kind) => kind === 'you' ? 'for you' : 'to start';
 // The wait that holds an agent up: its longest one, unless something else of its own is busy
 function waitOf(a) {
   const wait = a.tasks?.filter((t) => t.wait).sort((x, y) => x.wait.since - y.wait.since)[0]?.wait;
@@ -426,13 +425,13 @@ function under(a) {
   if (looking) {
     const then = state.spans.filter((s) => s.agent === a.id && s.from <= looking.t && (s.to || Infinity) > looking.t);
     const had = then.find((s) => s.turn) || then[0];
-    return had ? (had.turn ? had.text : `Waiting for ${turnOf(had.kind)}`) : '';
+    return had ? (had.turn ? had.text : `Waiting ${waitsFor(had.kind)}`) : '';
   }
   if (a.id === OTHER) return '';
   if (a.state === 'left') return plural(new Set(a.programs.map((p) => p.from)).size, 'ended session');
   if (a.ask) return a.ask;
   const wait = waitOf(a);
-  if (wait) return `Waiting for ${turnOf(wait.kind)}, ${lasted(state.now.t - wait.since)}`;
+  if (wait) return `Waiting to start, ${lasted(state.now.t - wait.since)}`;
   if (a.state === 'background') return a.programs[0] ? `Still running ${a.programs[0].name}` : STATE.background;
   if (a.state === 'working') return a.step?.text || a.doing || 'Working';
   return 'Idle';
@@ -468,26 +467,26 @@ function drawList() {
   for (const row of old.values()) row.remove();
   setText(document.querySelector('.head .who'), agents.some((a) => a.id !== OTHER && a.id !== LEFT) ? 'Agent' : 'No agents running');
 }
-// Turns
+// Heavy jobs
 
+// What a waiting job's row says, when its number in line does not say it, and what its card says
 const WHY = {
-  taken: ['All turns are taken', 'Every turn is taken. The longest wait goes first.'],
-  'needs-all': ['Needs every turn', 'It needs every turn at once, so it starts when all the others finish.'],
-  'behind-all': ['Behind a job that needs every turn', 'The job in front needs every turn at once, so nobody passes it.'],
-  'behind-ended': ['A turn is stuck', 'A job ended without giving its turn back.'],
-  'no-ticket': ['Not in the line', 'It did not join the line. It takes any turn that comes free, so others can pass it.'],
-  free: ['A turn is free', 'A turn is free for it. Its own script has not taken it yet.'],
+  room: ['Next', 'It is next. It starts when the Mac has room for one more job.'],
+  behind: ['', 'Jobs start one at a time, and the longest wait goes first.'],
+  speed: ['', 'A speed measurement needs a quiet Mac, so no other job starts until it is done.'],
+  quiet: ['Speed measurement', 'It measures speed, so it starts when the other jobs are done.'],
+  clearing: ['Speed measurement, holding others back', 'It measures speed, so it holds new jobs back while the running ones finish.'],
+  turn: ['Waiting for a fixed turn', 'It uses the older line, where a job starts when one of the fixed turns comes free.'],
+  'no-ticket': ['Not in the line', 'It did not join the line. It takes any fixed turn that comes free, so others can pass it.'],
 };
 const nameOf = (id) => id === OTHER ? 'Unknown agent' : names[id] || 'Ended session';
+// A job also carries the name its session gave, for when the session itself cannot be found
+const whose = (t) => (t.agent === OTHER || t.agent === LEFT || !names[t.agent]) && t.name || nameOf(t.agent);
 function moment() {
-  // Who had turns and who waited, now or at the moment under the pointer
+  // Which heavy jobs ran and which waited, now or at the moment under the pointer
   if (!looking) return state.turns;
-  const out = {};
-  for (const kind of Object.keys(KIND)) {
-    const then = state.spans.filter((s) => s.kind === kind && s.from <= looking.t && (s.to || Infinity) > looking.t).map((s) => ({ ...s, since: s.from }));
-    out[kind] = { held: then.filter((s) => s.turn), line: then.filter((s) => !s.turn).sort((a, b) => a.since - b.since) };
-  }
-  return out;
+  const then = state.spans.filter((s) => s.kind === 'heavy' && s.from <= looking.t && (s.to || Infinity) > looking.t).map((s) => ({ ...s, since: s.from })).sort((a, b) => a.since - b.since);
+  return { held: then.filter((s) => s.turn), line: then.filter((s) => !s.turn) };
 }
 function questions() {
   // What agents ask the user, now or at the moment on screen
@@ -496,8 +495,7 @@ function questions() {
 }
 function dot(id) {
   const d = el('span', 'dot');
-  d.style.setProperty('--color', id ? `var(${colorName(id)})` : 'transparent');
-  if (!id) d.style.setProperty('--ring', 'var(--other)');
+  d.style.setProperty('--color', `var(${colorName(id)})`);
   return d;
 }
 function job(t, place) {
@@ -506,9 +504,9 @@ function job(t, place) {
   row.tabIndex = 0;
   row.setAttribute('role', 'listitem');
   const waited = point().t - t.since;
-  const why = place ? WHY[t.why]?.[0] : t.ended ? 'Ended, never gave it back' : '';
+  const why = (place && WHY[t.why]?.[0]) || (t.speed ? 'Speed measurement' : '');
   row.job = { ...t, place };
-  const what = el('b'), who = el('small', t.ended ? 'asks' : ''), under = (why ? `${why}, ` : '') + nameOf(t.agent);
+  const what = el('b'), who = el('small'), under = [why, whose(t)].filter(Boolean).join(', ');
   say(what, t.text || 'A job', 2);
   say(who, under);
   box.append(what, who);
@@ -520,28 +518,22 @@ function job(t, place) {
   return row;
 }
 function drawTurns() {
-  const out = [], now = moment(), asked = questions();
-  let waiting = asked.length;
-  const you = el('div', 'group');
-  you.setAttribute('role', 'listitem');
-  you.append(el('p', 'title', 'You'), el('p', '', asked.length ? `${asked.length} waiting` : 'No questions'));
-  out.push(you, ...asked.map((t) => job(t)));
-  for (const [kind, title] of Object.entries(KIND)) {
-    const { held, line } = now[kind];
-    waiting += line.length;
-    const head = el('div', 'group'), free = state.of - held.length;
+  const out = [], { held, line } = moment(), asked = questions();
+  const group = (title, count) => {
+    const head = el('div', 'group');
     head.setAttribute('role', 'listitem');
-    head.append(el('p', 'title', title));
-    for (let n = 1; n <= state.of; n++) head.append(dot(held.find((h) => h.turn === n)?.agent));
-    head.append(el('p', '', line.length ? `${line.length} waiting` : free === state.of ? 'All free' : free ? `${free} free` : 'All taken'));
+    head.append(el('p', 'title', title), el('p', '', count));
     out.push(head);
-    const same = new Map();                       // one job can hold every turn
-    for (const h of held) same.set(`${h.agent} ${h.text} ${Math.round(h.since / 3)}`, h);
-    out.push(...[...same.values()].map((h) => job(h)), ...line.map((t, i) => job(t, i + 1)));
-    if (!held.length && !line.length) out.push(el('p', 'quiet', 'No heavy jobs'));
-  }
+  };
+  group('You', asked.length ? `${asked.length} waiting` : 'No questions');
+  out.push(...asked.map((t) => job(t)));
+  group('Heavy jobs running', held.length ? String(held.length) : 'None');
+  out.push(...held.map((t) => job(t)));
+  group('Heavy jobs waiting', line.length ? String(line.length) : 'None');
+  out.push(...line.map((t, i) => job(t, i + 1)));
+  const waiting = asked.length + line.length;
   // A job keeps its row from one reading to the next, so focus and scroll stay where they are
-  const box = $('turns'), old = new Map(), key = (row) => row.job && `${row.job.agent} ${row.job.text} ${row.job.since}`;
+  const box = $('turns'), old = new Map(), key = (row) => row.job && `${row.job.agent} ${row.job.name} ${row.job.text} ${row.job.since}`;
   for (const row of box.children) if (key(row) && !old.has(key(row))) old.set(key(row), row);
   const rows = out.map((row) => {
     const kept = old.get(key(row));
@@ -574,9 +566,9 @@ function light() {
 // Header
 
 function headline() {
-  const line = Object.values(moment()).reduce((n, k) => n + k.line.length, 0);
+  const line = moment().line.length;
   const you = questions().length;
-  const waits = (line ? `, ${plural(line, 'job')} waiting for a turn` : '') + (you ? `, ${you} waiting for you` : '');
+  const waits = (line ? `, ${plural(line, 'job')} waiting to start` : '') + (you ? `, ${you} waiting for you` : '');
   const end = past.indexOf(point()), recent = past.slice(Math.max(0, end - 4), end + 1);
   const mean = (m, id) => recent.reduce((s, p) => s + (p[m][id] || 0), 0) / recent.length;
   const ids = new Set(recent.flatMap((p) => [...Object.keys(p.cpu), ...Object.keys(p.gpu)]));
@@ -649,20 +641,21 @@ function fillCard() {
   const { id } = hovered, out = [];
   if (hovered.job) {
     const { job: j } = hovered, time = lasted(point().t - j.since);
-    out.push(el('h3', '', j.text || 'A job'), el('p', 'state', nameOf(id)));
+    out.push(el('h3', '', j.text || 'A job'), el('p', 'state', j.you ? nameOf(id) : whose(j)));
+    if (j.speed) out.push(el('p', 'state', 'Speed measurement'));
     if (j.place) {
       out.push(el('p', 'now', `Waiting for ${time}, number ${j.place} in line`));
       if (WHY[j.why]) out.push(el('p', 'now', WHY[j.why][1]));
     } else if (j.you) out.push(el('p', 'now', `Waiting for you, ${time}`));
-    else out.push(el('p', 'now', j.ended ? `This job ended without giving its turn back. It still blocks others.` : `Has had its turn for ${time}`));
+    else out.push(el('p', 'now', `Running for ${time}`));
   } else if (hovered.stretch) {
     const m = hovered.stretch, time = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const when = `${lasted(m.end - m.from)}, ${m.open ? `since ${time(m.from)}` : `${time(m.from)} to ${time(m.end)}`}`;
     out.push(el('h3', '', m.wait && m.jobs > 1 && m.kind !== 'you' ? `${m.jobs} jobs` : m.text || 'A job'), el('p', 'state', nameOf(id)));
-    out.push(el('p', 'now', `${m.wait ? (m.open ? 'Waiting for' : 'Waited for') : (m.open ? 'Has' : 'Had')} ${turnOf(m.kind)}: ${when}`));
+    out.push(el('p', 'now', `${m.wait ? `${m.open ? 'Waiting' : 'Waited'} ${waitsFor(m.kind)}` : m.open ? 'Running' : 'Ran'}: ${when}`));
     if (m.wait && m.kind !== 'you') {
       const way = inTheWay(m, point().t);
-      out.push(el('p', 'reason', way.length ? `Who had ${m.kind === 'code' ? 'test' : 'graphics'} turns then` : 'No job had a turn then'));
+      out.push(el('p', 'reason', way.length ? 'Running then' : 'No heavy job ran then'));
       for (const w of way) {
         const line = el('div', 'holder'), box = el('span');
         box.append(el('b', '', nameOf(w.agent)), document.createTextNode(` ${w.text || 'A job'}`));
@@ -679,7 +672,7 @@ function fillCard() {
     out.push(el('h3', '', a?.title || names[id] || 'Ended session'));
     if (!a) out.push(el('p', 'state', 'Ended'));
     else {
-      const wait = !looking && !a.ask && waitOf(a), say = wait ? `Waiting for ${turnOf(wait.kind)}` : STATE[a.state];
+      const wait = !looking && !a.ask && waitOf(a), say = wait ? 'Waiting to start' : STATE[a.state];
       if (say) out.push(el('p', 'state', a.step ? `${say}, step ${a.step.at} of ${a.step.of}` : say));
       if (!looking) {
         const now = a.ask || a.step?.text;
@@ -690,7 +683,7 @@ function fillCard() {
           const line = el('div', 'task'), since = state.now.t - (t.wait?.since ?? t.since);
           line.append(el('span', '', t.text), el('span', '', t.wait ? `waiting ${lasted(since)}` : lasted(since)));
           out.push(line);
-          if (t.wait) out.push(el('p', 'reason', `Number ${t.wait.place} in line. ${WHY[state.turns[t.wait.kind].line[t.wait.place - 1]?.why]?.[1] || ''}`));
+          if (t.wait) out.push(el('p', 'reason', `Number ${t.wait.place} in line. ${WHY[state.turns.line[t.wait.place - 1]?.why]?.[1] || ''}`));
         }
         if (a.programs.some(matters)) out.push(programs(a));
       } else {
@@ -763,7 +756,7 @@ function reveal() {
   else if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 4;
 }
 function rows(box, kind, after) {
-  // Agents and turns are read the same way: point, tap, or Tab and arrows; click or Enter pins
+  // Agents and jobs are read the same way: point, tap, or Tab and arrows; click or Enter pins
   const show = (row, x) => hover(row ? { ...spot(row, x), job: row.job, box } : null);
   follow(box, (e) => show(e.target.closest(kind), e.clientX));
   box.addEventListener('scroll', () => { if (hovered?.box === box) hover(null); });

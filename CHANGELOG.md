@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.38
+
+### In plain words
+
+- When you ask for a 3D object, you can now have it built in code from real photos, with no model file to download. Blender is still offered.
+- Publishing no longer refuses a picture of baked light because its pixels look like an email address by chance.
+- Publishing now waits up to three hours for a kit's own tests, so a slow suite on a busy Mac is not cut off.
+- The babysitter's live page now lists the heavy jobs that are really running and waiting. Before, it could say everything was free while jobs were waiting.
+
+### Details
+
+- **build-models:** a new path builds the object in code in five steps: see real photos, list the details, build, compare, check. It stops when no real photo can be seen, and the user decides whether the result looks real.
+- **babysitter:** the load page reads the running, waiting and speed-measurement files of a job script with no fixed number of turns, as well as the turns `turn.py` writes. It shows one list of running jobs and one of waiting jobs, oldest first.
+- **publish-public:** the limit on each install, build and test command goes from one hour to three, and a command stopped by it says so. A temp folder that cannot be removed no longer hides which check failed; the report names the folder.
+- **publish-public:** the deny scan skips the compressed pixels of an EXR picture that is zip-compressed, in one part and not tiled. It still reads the header, the table of blocks, each block's own header, a block that is not compressed pixels, and anything after the last block. Every other EXR is scanned whole.
+
 ## 0.2.37
 
 ### In plain words

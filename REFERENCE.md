@@ -76,7 +76,7 @@ python3 plugins/models/skills/break-models/scripts/preflight.py
 | `motion:find-animation-opportunities` | Nothing | Nothing |
 | `motion:remove-animations` | Nothing | Nothing |
 | `models:concept-to-object` | Blender 5.0 or newer for `thin.py` and `stand.py`; numpy and Pillow (`python3 -m pip install numpy Pillow`) for `sheet.py`. A browser tool signed in to Gemini for the pictures. For the Meshy route: Node 22.12 or newer with `npm`, and a Meshy account with credits. For the Blender route: `model-kit`. Optional: the `meshy-3d-agent` plugin | Each script prints what is missing and exits 3. Without Gemini, paste the prompts by hand. Without Meshy, only the Blender and code routes are open |
-| `models:build-models` | The `model-kit` command (https://github.com/bnhoang2k/model-kit) and Blender, for the yes path. The ask itself needs nothing | Says model-kit is missing and asks how to continue |
+| `models:build-models` | The `model-kit` command (https://github.com/bnhoang2k/model-kit) and Blender, for the Blender path. A browser tool that can open photo pages, for the code path. The ask itself needs nothing | Says model-kit is missing and asks how to continue. With no photo to look at, the code path stops and says so |
 | `models:break-models` | Blender 5.0 or newer (https://www.blender.org/download/; `blender` on the PATH, or `BLENDER` set to the executable, or the macOS app at `/Applications/Blender.app`) and Pillow (`python3 -m pip install Pillow`). Preflight | Stops with the `needs` lines |
 | `models:break-scene` | Same as `models:break-models`, and the Agent tool for the blind cold read. Preflight | Stops with the `needs` lines |
 | `workflow:archive-plans` | Nothing to run | Files any spec and plan you name |

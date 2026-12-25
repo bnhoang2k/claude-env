@@ -10,6 +10,16 @@ folder of tickets, oldest first:
 A lock is a folder with an `owner` file, or one plain file. A ticket is named by the time its job
 began to wait, with `-x` at the end when the job needs every turn. All of them hold a process id.
 `turn.py` writes these. Sessions also write their own by hand, so reading allows for both.
+
+A script that starts jobs whenever the Mac has room, with no fixed number of turns, writes these:
+
+  <root>/claude-heavy-run/<pid>            a running job; holds the session's name
+  <root>/claude-heavy-wait/<time>-<pid>    a waiting job, oldest first; holds "run" or "speed"
+  <root>/claude-heavy-speed                a speed measurement, with `pid` and `owner` files. It
+                                           holds others back, first to get a quiet Mac, then to run
+
+`read` gives the turns, for `turn.py`. `heavy` gives every heavy job of both kinds, for the page.
+Neither removes anything.
 """
 import os
 import re
@@ -95,3 +105,67 @@ def why(place, line, held):
     if place < free:
         return "free"
     return "behind-ended" if any(h["ended"] for h in held) else "taken"
+
+
+def _names(folder):
+    try:
+        return os.listdir(folder)
+    except OSError:
+        return []
+
+
+def _since(path):
+    try:
+        return os.stat(path).st_mtime
+    except OSError:
+        return None                         # it ended while we looked
+
+
+def heavy(alive, root=ROOT):
+    """{"held": [jobs that run], "line": [jobs that wait]}, oldest first. Dead jobs are left out."""
+    base = os.path.join(root, "claude-heavy-")
+    held, line = {}, {}
+
+    def job(pid, since, name="", speed=False):
+        return {"pid": pid, "since": since, "name": name.strip(), "speed": speed}
+
+    for name in _names(base + "wait"):
+        m = re.fullmatch(r"(\d+)-(\d+)", name)
+        if m and alive(int(m.group(2))):
+            speed = _text(os.path.join(base + "wait", name)).strip() == "speed"
+            line[int(m.group(2))] = job(int(m.group(2)), int(m.group(1)), speed=speed)
+    for name in _names(base + "run"):
+        since = _since(os.path.join(base + "run", name))
+        if name.isdecimal() and since and alive(int(name)):
+            line.pop(int(name), None)       # it was let in between the two readings
+            held[int(name)] = job(int(name), since, _text(os.path.join(base + "run", name)))
+
+    pid, since = _text(os.path.join(base + "speed", "pid")).strip(), _since(base + "speed")
+    measuring = int(pid) if pid.isdecimal() and since and alive(int(pid)) else None
+    if measuring:
+        owner = _text(os.path.join(base + "speed", "owner"))
+        if measuring in line:               # it keeps its ticket until the Mac is quiet
+            line[measuring].update(name=owner.strip(), speed=True)
+        else:
+            held[measuring] = job(measuring, since, owner, speed=True)
+
+    for kind, old in read(alive, root).items():
+        for h in old["held"]:
+            if h["pid"] and not h["ended"] and h["pid"] not in line:
+                known = held.setdefault(h["pid"], job(h["pid"], h["since"]))
+                mine = [x for x in old["held"] if x["pid"] == h["pid"]]
+                if kind == "graphics" and len(mine) == TURNS:
+                    known["speed"] = True
+                    measuring = measuring or h["pid"]
+        for t in old["line"]:
+            if t["pid"] not in held and t["pid"] not in line:
+                line[t["pid"]] = dict(job(t["pid"], t["since"], speed=t["all"]), why="turn")
+
+    waiting, behind = sorted(line.values(), key=lambda t: (t["since"], str(t["pid"]))), False
+    for t in waiting:
+        if "why" in t:
+            continue
+        t["why"] = ("clearing" if t["pid"] == measuring else "speed" if measuring else
+                    "behind" if behind else "quiet" if t["speed"] else "room")
+        behind = behind or not t["speed"]   # a waiting measurement lets others pass it
+    return {"held": sorted(held.values(), key=lambda t: t["since"]), "line": waiting}

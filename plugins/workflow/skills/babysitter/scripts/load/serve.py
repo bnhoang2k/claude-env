@@ -48,7 +48,7 @@ class Monitor:
         self.wake = threading.Event()
         self.history = collections.deque()
         self.names, self.args, self.tasks, self.scripts = {}, {}, {}, {}
-        self.spans = []                     # who had each turn, and when
+        self.spans = []                     # which jobs ran and waited, and when
         self.seen = time.time()
         self.state, self.before = None, None
 
@@ -142,7 +142,7 @@ class Monitor:
             alive |= {s["agent"] for s in self.spans}
             self.names = {k: v for k, v in self.names.items() if k in alive}
             self.state = {"host": self.host, "agents": rows, "now": point,
-                          "turns": line, "spans": self.spans, "of": turns.TURNS,
+                          "turns": line, "spans": self.spans,
                           "every": self.every(), "keep": KEEP}
 
     def programs(self, before, procs, own, share, seconds, ended):
@@ -272,35 +272,39 @@ class Monitor:
         for n, arg in enumerate(argv):          # the command after the words that ask for a turn
             if n and arg in ("--", "gfx", "gfx-all", "code", "speed", "graphics") and argv[n + 1:]:
                 rest = argv[n + 1:]
-                if rest[0] not in ("--", "--all"):
+                if rest[0] not in ("--", "--all") and rest[1:2] != ["--"]:
                     return tally.program_name(rest[0], rest)
         return tally.program_name(procs[pid]["path"], argv)
 
     def turns(self, procs, own, jobs, stamp):
-        read, out = turns.read(procs.__contains__), {}
-        for kind, now in read.items():
-            known = {t["pid"] for t in now["held"] + now["line"]}
-            for t in now["held"] + now["line"]:
-                t["agent"] = own.get(t["pid"], tally.OTHER)
-                t["text"] = self.label(t["pid"], procs, jobs)
-            for n, t in enumerate(now["line"]):
-                t["why"] = turns.why(n, now["line"], now["held"])
-            for pid, asks in self.outside(procs, own, jobs, known):
-                if asks == kind:
-                    now["line"].append({"pid": pid, "since": born(procs[pid]), "all": False,
-                                        "agent": own[pid], "why": "no-ticket",
-                                        "text": self.label(pid, procs, jobs)})
-            self.remember(kind, now["held"] + now["line"], stamp)
-            for n, t in enumerate(now["line"]):
-                top = self.job_of(t["pid"], procs, jobs)
-                if top is not None:
-                    jobs[top]["wait"] = {"kind": kind, "place": n + 1, "since": t["since"]}
-            out[kind] = {k: [{f: v for f, v in t.items() if f not in ("pid", "order")}
-                             for t in ts] for k, ts in now.items()}
-        return out
+        """The heavy jobs that run and the ones that wait, oldest first."""
+        now = turns.heavy(procs.__contains__)
+        known = {t["pid"] for t in now["held"] + now["line"]}
+        for pid in self.outside(procs, own, jobs, known):
+            now["line"].append({"pid": pid, "since": born(procs[pid]), "name": "",
+                                "speed": False, "why": "no-ticket"})
+        for t in now["held"] + now["line"]:
+            t["agent"] = own.get(t["pid"], tally.OTHER)
+            t["text"] = self.label(t["pid"], procs, jobs)
+            t["name"] = t["name"] or self.session_name(t["pid"], procs)
+        self.remember("heavy", [dict(t, turn=1) for t in now["held"]] + now["line"], stamp)
+        for n, t in enumerate(now["line"]):
+            top = self.job_of(t["pid"], procs, jobs)
+            if top is not None:
+                jobs[top]["wait"] = {"place": n + 1, "since": t["since"]}
+        return {k: [{f: v for f, v in t.items() if f != "pid"} for t in ts]
+                for k, ts in now.items()}
+
+    def session_name(self, pid, procs):
+        """The name a waiting job gave: <script> run|speed <name> -- <command>."""
+        argv = self.argv(pid, procs[pid])[0] if pid in procs else []
+        for n, arg in enumerate(argv[:-2]):
+            if arg in ("run", "speed") and argv[n + 2] == "--":
+                return argv[n + 1]
+        return ""
 
     def outside(self, procs, own, jobs, known):
-        """Hand-written scripts that wait for a turn but took no ticket: (pid, kind).
+        """Hand-written scripts that wait for a turn but took no ticket.
 
         They show as a script that names the locks and has nothing but `sleep` under it."""
         children = collections.defaultdict(list)
@@ -321,8 +325,7 @@ class Monitor:
                 continue
             if any(os.path.basename(procs[c]["path"]) != "sleep" for c in children[pid]):
                 continue
-            yield pid, "code" if "code" in argv[1:] or "code" in os.path.basename(script) \
-                else "graphics"
+            yield pid
 
     def asks_for_turns(self, script):
         if script not in self.scripts:
@@ -334,13 +337,14 @@ class Monitor:
         return self.scripts[script]
 
     def remember(self, kind, jobs, stamp):
-        """Keep the history: one span for each time a job had a turn, or waited (turn 0)."""
+        """Keep the history: one span for each time a job ran (turn 1), or waited (turn 0)."""
         now = {(kind, h.get("turn", 0), round(h["since"], 1), h["pid"]): h for h in jobs}
         spans = {(s["kind"], s["turn"], s["from"], s["pid"]): s for s in self.spans}
         for key, h in now.items():
             if key not in spans or spans[key]["to"] is not None:
                 self.spans.append({"kind": kind, "turn": key[1], "from": key[2], "to": None,
-                                   "pid": h["pid"], "agent": h["agent"], "text": h["text"]})
+                                   "pid": h["pid"], "agent": h["agent"], "text": h["text"],
+                                   "name": h.get("name", ""), "speed": h.get("speed", False)})
             elif not spans[key]["text"] or spans[key]["agent"] == tally.OTHER:
                 spans[key].update(agent=h["agent"], text=h["text"])
         for key, s in spans.items():

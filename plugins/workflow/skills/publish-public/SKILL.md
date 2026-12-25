@@ -46,10 +46,11 @@ The report prints these parts in this order.
 - Plants caught: the tool hides fake leaks in a copy. The reviewer must find all of them. A missed plant fails the run.
 - Blindness check: the reviewer must prove it has no private context. A fail stops the run.
 - Reviewer cost: what the review spent.
-- Findings: problems that block the run. They come from gitleaks (secret scan), the deny list scan and the dist scan. Each has a file, a line and a reason. A binary file shows line 0. In a PNG the scan reads every part but the compressed pixels, where random bytes can look like an address. Fix the private repo, commit, and run again.
+- Findings: problems that block the run. They come from gitleaks (secret scan), the deny list scan and the dist scan. Each has a file, a line and a reason. A binary file shows line 0. In a PNG, or an EXR picture that is zip-compressed and not tiled, the scan reads every part but the compressed pixels, where random bytes can look like an address. Fix the private repo, commit, and run again.
 - Review findings: lines the reviewer judged private. They do not block, because a strict reviewer flags a different set of judgement calls on every run. Show them to the user with the push question. Fix any the user agrees with, and run again; a line the user accepts can get a waiver so later runs stop listing it.
 - Plants the reviewer missed: the file and line of each fake leak it did not find.
 - Waivers used: lines the user approved earlier.
+- Remove this folder by hand: printed only when the run could not delete its temp folder, which holds a copy of the export. Delete the named folder.
 - Last line: the result, or the push question.
 
 The first line shows the seed. To repeat a run with the same plants, add `--seed N` to the command.
