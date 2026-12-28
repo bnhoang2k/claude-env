@@ -256,7 +256,8 @@ is yours, one bar at a time.
      kit is a public clone or fork: keep both untracked by adding `bars/<slug>/study.md` and
      `bars/<slug>/bar.private.json` to the clone's `.git/info/exclude`, and leave them out of the commit.
 6. **Report** each bar, its gate result lines and its sheet, and the slugs left out with the
-   reason. Never push without asking, naming the repo and branch.
+   reason. Push your own branch when the user's git rules allow it, else ask. Always ask
+   before a push to the default branch or a public repo, naming the repo and branch.
 
 After an intake run, clean each page's capture folder as below, and delete the bar home's
 `<slug>/intake/check/` frame folders once the bar is committed.

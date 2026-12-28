@@ -117,6 +117,8 @@ When the site has no reading frame yet, design the frame before the article's ow
 
 - Ask for the title and the address last. Rename files and art to match, and rerun the end-to-end tests at
   the new address.
-- Ask before every push, naming branch and remote. A yes earlier in the session is not a yes now.
+- Push your own branch when the user's git rules allow it, else ask. Always ask before the article goes
+  live (the merge or a push to the default branch), naming branch and remote. A yes earlier in the
+  session is not a yes now.
 - Close the review-model session if one was opened (`workflow:threeway close`). Archive the plan
   (`workflow:archive-plans`).

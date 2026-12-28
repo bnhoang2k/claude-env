@@ -15,6 +15,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addReadings, readingsLine } from './shared.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -73,9 +74,9 @@ const run = (cmd, argv) => new Promise(done => {
 });
 
 async function lintapple(url) {
-  const argv = [url, '--config', config.path, ...(ready ? ['--ready', ready] : [])];
-  let res = await run('lintapple', argv);
-  if (res.status !== 0 && res.status !== 1) res = await run('lintapple', argv);  // a timeout or crash: once more
+  const argv = [join(here, 'lint-run.mjs'), url, '--config', config.path, ...(ready ? ['--ready', ready] : [])];
+  let res = await run(process.execPath, argv);
+  if (res.status !== 0 && res.status !== 1) res = await run(process.execPath, argv);  // a timeout or crash: once more
   const m = res.out.match(/^(Passed|Failed): (\d+) UI findings? across (\d+)/m);
   if (!m || (res.status !== 0 && res.status !== 1)) return { done: false, out: res.out };
   return { done: true, findings: Number(m[2]), checks: Number(m[3]), out: res.out };
@@ -101,7 +102,7 @@ async function urlFor(target) {
   return `http://127.0.0.1:${servers.get(root).address().port}/${encodeURIComponent(basename(file))}`;
 }
 
-let lintFindings = 0, lintChecks = 0, edgeFindings = 0, widthsLine = '';
+let lintFindings = 0, lintChecks = 0, edgeFindings = 0, widthsLine = '', readings = [0, 0, 0];
 const details = [];
 try {
   for (const target of targets) {
@@ -110,6 +111,7 @@ try {
     if (!lint.done) stop(`lintapple did not finish on ${target}:\n${lint.out.trim()}`);
     if (!edge.done) stop(`the text-edge check did not finish on ${target}:\n${edge.out.trim()}`);
     lintFindings += lint.findings;
+    readings = addReadings(readings, lint.out);
     lintChecks += lint.checks;
     edgeFindings += edge.findings;
     widthsLine = edge.used || widthsLine;
@@ -124,6 +126,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 console.log(`${lintFindings ? 'Failed' : 'Passed'}: ${plural(lintFindings, 'UI finding', 'UI findings')} across ${plural(lintChecks, 'page check', 'page checks')}.`);
 console.log(`Text edges: ${plural(edgeFindings, 'near-miss', 'near-misses')}`);
 console.log(`Pages: ${targets.join(', ')}`);
+for (const line of readingsLine(readings)) console.log(line);
 if (widthsLine) console.log(`Text-edge ${widthsLine.charAt(0).toLowerCase()}${widthsLine.slice(1)}`);
 if (config.note) console.log(config.note);
 for (const line of details) console.log(line);

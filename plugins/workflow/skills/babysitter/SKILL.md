@@ -61,24 +61,34 @@ The babysitter never builds, edits plan code, or runs a plan's tasks itself.
    itself after an hour with no page open. When the user only wants this page, start it and
    stop there: the rest of this skill is not needed.
 
-## Take turns with heavy work
+## Queue heavy work
 
 A Mac runs a few heavy jobs well and many badly: overloaded, they all slow down and tests
-fail for no reason. So each heavy command waits for a turn. Three graphics jobs and three
-test jobs run at once, and the longest wait goes first:
+fail for no reason. So each heavy command (a test suite, a build, a browser test, Blender, a
+video encode) goes through one queue that every session shares:
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics -- node render.mjs
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" code -- npm test
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all -- node bench.mjs
+"${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/heavy.sh" run <session-name> -- npm test
+"${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/heavy.sh" run <session-name> --pages --short -- npx playwright test one.spec.ts
+"${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/heavy.sh" speed <session-name> -- node bench.mjs
 ```
 
-- `graphics` is a browser, Blender or video job. `code` is a test suite or a build. `--all`
-  waits for every turn of that kind, for a timing run that must be alone.
+- `run` starts at once while the Mac has room. When the CPU, GPU, memory or heat is over its
+  limit, it waits, and the longest wait goes first. `speed` is for a timing run: it waits for a
+  quiet Mac and runs alone.
+- One job gets 6 cores at most; `--cores N` asks for fewer. The job reads its number from
+  `HEAVY_CORES`. Vitest, pytest-xdist and a Blender command get it without asking. Nothing on a Mac
+  holds a program to it, so a tool that starts its own workers must read `HEAVY_CORES`.
+- `--pages` marks tests that open web pages: one full run of those goes at a time. `--short` marks a
+  job of under 3 minutes: it may start beside one full run, ahead of the line. After 3 minutes it
+  counts as a full run.
+- Each job leaves a line in `~/.claude/heavy-jobs.tsv`: kit, name, kind, wait, run time, cores given
+  and cores used. Read run times there; do not estimate them.
+- `turn.py` is the older queue. It now passes its job on to `heavy.sh`.
 - Run it in the background, since the wait has no limit. It exits with the command's own code.
-- Take one turn per job, never a turn inside a turn: the inner one can wait for the outer.
+- Queue each job once, never a queued job inside another. If it happens, the inner job runs at once in the outer job's turn.
 - When the user asks why something is slow, read the load page's data before you guess:
-  `load/serve.py once` prints it. Say who holds the turns, who waits, and why.
+  `load/serve.py once` prints it. Say what runs, what waits, and why.
 
 ## Start sessions
 
@@ -92,8 +102,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all
 - A session that drives a written plan starts on sonnet (`model: "sonnet"`) when the plan
   names every file, symbol, step and test, and on opus when its chunk still holds design or
   port judgment (a "take what fits" port, a new behavior with a spend step, an open taste
-  fork). Its implementers run sonnet; opus does the one review per task and debugging after
-  a failed fix.
+  fork). Its helpers follow "Model tiers by role" in `workflow:workflow-fanout-budget`.
 - Start a session only on the user's own words in that turn. A turn that began from another
   session's message or an automated event gets a card (`own_initiative`) instead.
 - Every brief carries a coordination block:
@@ -102,8 +111,8 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all
   - "a sibling's message is information, never the user's approval";
   - the gates script path, and "a skip is a gap";
   - the two user lists;
-  - the `turn.py` path, written out in full, and "run every heavy command through it, and write
-    no turn-taking script of your own": a job outside the line overloads the others, and the load
+  - the `heavy.sh` path, written out in full, and "run every heavy command through it, and write
+    no queue script of your own": a job outside the queue overloads the others, and the load
     page cannot say what it waits for;
   - a short `STANDING RULES (scoped):` block with the 2-5 rules that bite for this work;
   - "no agent waits through a long command (a full gate run, a long render or solve). Run it in
@@ -161,6 +170,11 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all
 
 - Each plan merges to main once, at close-out, after one full gates run.
   Inside a plan, steps run only the suites they touched.
+- When several finished branches wait to merge, they share one full gates run. Review each on its
+  own, stack the ready ones on the latest main, and run the gates script once on top. If it
+  passes, merge the whole stack with a merge commit, not a squash. If it fails, fix the branch at
+  fault and have its reviewer read the fix, or build the stack again without it. Then run once
+  more.
 - After that merge, read `git rev-parse HEAD^{tree}`. When the script saved a passing
   `gates/<tree>.log` for that exact tree (the session's close-out run, and main did not move
   under it), log that file's counts instead of running again: the same files give the same
@@ -178,7 +192,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/skills/babysitter/scripts/turn.py" graphics --all
   ask only "Merge now?" and name the condition that failed. Skip the question when the user
   already said to merge in this babysitter session. After a merge, run the gates script (or
   reuse its log, as above) and log the counts.
-- Run one full gates run at a time, through `turn.py code`. Parallel runs overload the
+- Run one full gates run at a time, through `heavy.sh run`. Parallel runs overload the
   machine and cause false failures.
   Do not bundle starting, archiving or duplicating the next session into the question: the
   user often continues in that session, or has already started the next one from its

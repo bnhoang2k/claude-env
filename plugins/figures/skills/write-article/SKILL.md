@@ -57,8 +57,8 @@ problems the first article hit, so they do not repeat. When a new problem costs 
    layout rule.
 8. **Check and review.** Run `checks.md`, then send the author matched screenshots. A second opinion from the
    review model needs the author's yes. Gate: the author's yes, then the freeze.
-9. **Name and ship.** The title and the address come last; they often change. Push only on the author's yes in
-   that moment, naming branch and remote.
+9. **Name and ship.** The title and the address come last; they often change. The article goes
+   live only on the author's yes in that moment, naming branch and remote.
 
 ## Where things are
 

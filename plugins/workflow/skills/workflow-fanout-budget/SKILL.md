@@ -47,6 +47,9 @@ formatting, pings) and gets a cheap one. Pick the tier by the stage's shape, not
    delete a fact, path, number, link or caveat. Returns before/after line counts. Verify checks
    truth, not length — Opus runs long by default and will not cut its own prose, so this needs
    a fresh agent with nothing invested.
+7. **Keep slow jobs out of helpers.** A helper must not wait on a render, build or test run that
+   takes over 4 minutes; the main session runs those. A helper's cache usually lasts 5 minutes,
+   so a longer wait makes it write its whole context again.
 
 ## Weights and prices
 
@@ -64,8 +67,9 @@ Model tiers by role:
 
 - Opus writes specs and plans, does the one code review per task, debugs after a failed fix,
   and runs models:break-models and models:break-scene.
-- Sonnet is the default for everything after a plan: implementers, fix rounds, ui-suite:break-ui.
-- Haiku does mechanical work.
+- Opus is the default, for implementers and fix rounds too.
+- Use Sonnet when the steps are already decided and a check will catch mistakes.
+- Use Haiku for mechanical work and simple bulk reading.
 - A plan or chunk driver session runs sonnet when the plan names every file, symbol, step and
   test, and opus when the chunk still holds design or port judgment. Pass `model` when
   starting it.

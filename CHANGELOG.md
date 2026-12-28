@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.39
+
+### In plain words
+
+- The design check can now read words that lie over a picture, a 3D scene or a gradient. It also blames fewer pages by mistake, such as a page whose text grows as a whole on a big screen.
+- One heavy job on your Mac now uses at most 6 cores, so you can keep working. A job of under 3 minutes no longer waits hours behind a full test run.
+- When several finished branches wait to merge, Claude now tests them together once and merges them together, instead of one full test run for each.
+- Each task in a plan now gets one full review, and each fix needs proof. Before, the review could repeat up to five times.
+- Helper agents now use Opus by default, and cheaper models for routine work. They no longer wait on jobs of over 4 minutes, which saves tokens.
+
+### Details
+
+- **babysitter:** `heavy.sh run` takes `--pages`, `--cores N` and `--short`, and starts a job when the load leaves room for its cores. It passes the number on as `HEAVY_CORES`, to Vitest and pytest-xdist as workers, and to a Blender command as `--threads`. A job that reads none of these can still use more.
+- **babysitter:** each heavy job leaves a line in `~/.claude/heavy-jobs.tsv` with its wait, run time and the cores it used.
+- **babysitter:** `turn.py` is back as a small script that passes its job to `heavy.sh`, so old briefs that name it join the one line.
+- **babysitter, subagent-driven-development:** finished branches that wait to merge are stacked on the latest main and share one full gates run.
+- **subagent-driven-development:** the fix loop is now one fix and at most one second attempt, each with a test that fails without it. Only risky work, such as a data migration or sign-in, gets a second review.
+- **steal-mechanism, write-article, new-project:** Claude may push its own branch when your git rules allow it. A push to the default branch, or anything that goes live, still needs your yes.
+- **workflow-fanout-budget:** Opus replaces Sonnet as the default after a plan, and the launch checklist has a new step on slow jobs.
+- **subagent-driven-development, babysitter:** both now take the model for each helper from `workflow-fanout-budget`, so the rule is in one place.
+- **lint-ui:** `ui-check.mjs` and `story-gate.mjs` run lintapple's page check through `lint-run.mjs`. `drawn.mjs` then compares each letter with the pixels around it, where the page opens and at places down the page. The faintest letter decides, and text it cannot read stays a finding with the reason. It does not see colors that only show on hover, focus or a click, or a change between two of those places.
+- **lint-ui:** sizes are judged before the page grew when the font size on `<html>` is larger than 16px.
+- **lint-ui:** the text-edge check goes by the edge of a box you can see, not by the text inside it.
+- **lint-ui:** on a Mac the check draws with the real graphics chip.
+- **lint-ui:** four faults of the first version are fixed: a fixed size on a page that grew passed as if it had grown too; a label on a big number was not compared with the number; a box with an empty shadow, or one shade off the page, counted as a box you can see; and a page whose security policy forbids inline styles stopped the check. If the drawn page cannot be read, lintapple's own findings now stand.
+
 ## 0.2.38
 
 ### In plain words

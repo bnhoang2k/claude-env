@@ -69,14 +69,14 @@ digraph process {
         "Implementer implements, tests, commits, self-reviews" [shape=box];
         "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [shape=box];
         "Spec ✅ and quality approved?" [shape=diamond];
-        "Fix loop: read references/fix-loop.md before every round" [shape=box];
+        "Fix pass: read references/fix-loop.md" [shape=box];
         "Append completion to ledger, mark todo complete" [shape=box];
     }
 
     "Setup: worktree, ledger check, read plan, pre-flight review" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Final review and finish: read references/final-review.md" [shape=box];
-    "Final review clean: delete this plan's workspace" [shape=box];
+    "Delete this plan's workspace" [shape=box];
     "Finish: push, then open a PR with gh; with no remote, merge into local main" [shape=box style=filled fillcolor=lightgreen];
 
     "Setup: worktree, ledger check, read plan, pre-flight review" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -87,13 +87,13 @@ digraph process {
     "Implementer implements, tests, commits, self-reviews" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)";
     "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" -> "Spec ✅ and quality approved?";
     "Spec ✅ and quality approved?" -> "Append completion to ledger, mark todo complete" [label="yes"];
-    "Spec ✅ and quality approved?" -> "Fix loop: read references/fix-loop.md before every round" [label="no"];
-    "Fix loop: read references/fix-loop.md before every round" -> "Append completion to ledger, mark todo complete" [label="addressed, or parked at the cap"];
+    "Spec ✅ and quality approved?" -> "Fix pass: read references/fix-loop.md" [label="no"];
+    "Fix pass: read references/fix-loop.md" -> "Append completion to ledger, mark todo complete" [label="each fix proven by a test, or parked"];
     "Append completion to ledger, mark todo complete" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Final review and finish: read references/final-review.md" [label="no"];
-    "Final review and finish: read references/final-review.md" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Finish: push, then open a PR with gh; with no remote, merge into local main";
+    "Final review and finish: read references/final-review.md" -> "Delete this plan's workspace";
+    "Delete this plan's workspace" -> "Finish: push, then open a PR with gh; with no remote, merge into local main";
 }
 ```
 
@@ -138,40 +138,17 @@ ledger.
 
 ## Model Selection
 
-Use the least powerful model that can handle each role to conserve cost and increase speed.
+The model for each role is set in one place: "Model tiers by role" in
+`workflow:workflow-fanout-budget`. Read it before the first dispatch. What it means here:
 
-**Mechanical implementation tasks** (isolated functions, clear specs, 1-2 files): use a fast, cheap model. Most implementation tasks are mechanical when the plan is well-specified.
-
-**Integration and judgment tasks** (multi-file coordination, pattern matching, debugging): use a standard model.
-
-**Architecture and design tasks**: use the most capable available model.
-The final whole-branch review is one of these — dispatch it on the most
-capable available model, not the session default.
-
-**Review tasks**: choose the model with the same judgment, scaled to the
-diff's size, complexity, and risk. A small mechanical diff does not need the
-most capable model; a subtle concurrency change does. Scoped re-reviews of
-small fix diffs take a cheap-to-mid tier.
-
-**Fix-loop escalation (rounds 4-5)**: use a model at least one tier above
-the implementer that got stuck.
-
-**Always specify the model explicitly when dispatching a subagent.** An
-omitted model inherits your session's model — often the most capable and
-most expensive — which silently defeats this section.
-
-**Turn count beats token price.** Wall-clock and context cost scale with how
-many turns a subagent takes, and the cheapest models routinely take 2-3× the
-turns on multi-step work — costing more overall. Use a mid-tier model as the
-floor for reviewers and for implementers working from prose descriptions.
-When the task's plan text contains the complete code to write, the
-implementation is transcription plus testing: use the cheapest tier for
-that implementer. Single-file mechanical fixes also take the cheapest tier.
-
-**Task complexity signals (implementation tasks):**
-- Touches 1-2 files with a complete spec → cheap model
-- Touches multiple files with integration concerns → standard model
-- Requires design judgment or broad codebase understanding → most capable model
+- **Implementers and fix rounds** follow its default. A task whose plan text holds the complete
+  code to write, with tests that check it, counts as decided steps.
+- **Task reviews and the final whole-branch review** run on opus.
+- **Second fix attempt:** when the implementer that got stuck ran below opus, move up to opus.
+- **Always specify the model explicitly when dispatching a subagent.** An omitted model inherits
+  your session's model, which silently defeats the tiers.
+- **Turn count beats token price.** The cheapest models routinely take 2-3× the turns on
+  multi-step work, which costs more overall. Do not give them a task described only in prose.
 
 ## Test gates in subagents
 
@@ -182,10 +159,11 @@ that implementer. Single-file mechanical fixes also take the cheapest tier.
   resumable budget flag) and use no poll loops.
 - While iterating, run only the tests you changed (`-t`); run each touched suite whole once, at
   the end.
-- The full gates run once, at plan close-out, before the plan's single merge to main. An agent
+- The full gates run once, at plan close-out, before the plan's single merge to main. When
+  other finished branches wait too, they share one run on a stack of all of them. An agent
   never waits through a full gates run, because its 5-minute cache expires.
 - Put these lines in every implementer prompt.
-- Once means once. After the close-out full run, a later fix re-runs only the failing test
+- Once means once. After a close-out full run that passed, a later fix re-runs only the failing test
   plus the suites the fix touches. Re-run the full gates only when the fix changes production
   code that many suites import, and say why in one line. A handoff's "run the gates again"
   does not override this.
@@ -220,7 +198,7 @@ child is noticed within minutes, not at the end of the session.
 ### 1. Dispatch the implementer
 
 Record BASE (`git rev-parse HEAD`) before dispatching — the review package
-and fix-round diffs need it.
+needs it.
 
 - **Task brief:** before dispatching an implementer, run this skill's
   `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the
@@ -253,7 +231,7 @@ and fix-round diffs need it.
 - If an earlier task parked a finding in the area this task touches, carry
   a pointer to that ledger entry in the dispatch.
 - Record the implementer's agent identity from the dispatch result —
-  fix-loop rounds 1-3 resume this agent.
+  the fix pass resumes this agent.
 - Parallel implementers follow the `workflow:workflow-fanout-budget` rule:
   tasks on disjoint files may run in parallel; tasks that share a file
   serialize or get a worktree each.
@@ -308,39 +286,39 @@ needed.
   same code — the implementer's report carries the test evidence
 - Do not pre-judge findings for the reviewer — never instruct a reviewer to
   ignore or not flag a specific issue. If you believe a finding would be a
-  false positive, let the reviewer raise it and adjudicate it in the review
-  loop. If the prompt you are writing contains "do not flag," "don't treat X
+  false positive, let the reviewer raise it and adjudicate it in the fix
+  pass. If the prompt you are writing contains "do not flag," "don't treat X
   as a defect," "at most Minor," or "the plan chose" — stop: you are
-  pre-judging, usually to spare yourself a review loop.
+  pre-judging, usually to spare yourself a fix.
 If the reviewer reports "⚠️ Cannot verify from diff" items, read
 [references/cannot-verify.md](references/cannot-verify.md) before you mark
 the task complete.
 
 Template: [task-reviewer-prompt.md](task-reviewer-prompt.md)
 
-### 4. The fix loop
+### 4. The fix pass
 
-The loop triggers when the review reports spec ❌, any Critical or Important
+Each task is reviewed once. The fix pass starts when the review reports spec ❌, any Critical or Important
 finding, or a ⚠️ item you confirmed as a real gap.
 
-When it triggers, read [references/fix-loop.md](references/fix-loop.md) and
-follow it. Read it again before every round, even if you read it earlier in
-this session: it holds the round cap, the breaker, and the ledger line each
-round writes, and your memory of it does not survive compaction.
+Then read [references/fix-loop.md](references/fix-loop.md) and follow it, even
+if you read it earlier in this session: it holds the proof each fix needs, the
+breaker and the ledger line, and your memory of it does not survive compaction.
 
 ### 5. Complete the task
 
-When the review comes back clean — or every open finding is parked with a
-ruling at the cap — append the completion line to the ledger in the same
+When the review is clean, or every finding is fixed with proof or parked with a
+ruling, append the completion line to the ledger in the same
 message as your other bookkeeping:
 
 - `Task <N>: complete (commits <base7>..<head7>, review clean)`
+- `Task <N>: complete (commits <base7>..<head7>, <X> findings fixed and proven)`
 - `Task <N>: complete (commits <base7>..<head7>, <K> parked)` after a
   tripped breaker
 
 Then mark the todo complete and move on. Never move to the next task while
-the review has open Critical/Important issues that are neither fixed nor
-parked-with-ruling at the cap.
+the review has open Critical/Important issues that are neither fixed with proof
+nor parked with a ruling.
 
 ## Final Review
 
@@ -352,12 +330,12 @@ covers the whole-branch review, its single fix wave, and how you finish.
 
 | Excuse | Reality |
 |--------|---------|
-| "Close enough on spec compliance" | Reviewer found spec gaps = not done. Fix or hit the cap and adjudicate — those are the only exits. |
-| "I'll fix it myself, dispatching is overhead" | Controller fixes pollute your context and skip review. Resume the implementer. |
-| "One more round will converge" | Past the cap, rounds don't converge — the failure is structural. Adjudicate and route. |
-| "The reviewer will just find something new anyway" | Scoped re-reviews verify fixes; they cannot wander. New findings on untouched code go to the ledger, not the loop. |
-| "This finding is obviously wrong, I'll drop it" | You adjudicate only at the cap, and every ruling is a ledger entry. Silent discards are forbidden. |
-| "The fix was small, skip the re-review" | Unreviewed fixes are how regressions land. Every round ends with a scoped re-review. |
-| "Reviews slow the loop down" | The loop without reviews is just unverified churn. Reviews are the loop's brakes and steering. |
+| "Close enough on spec compliance" | Reviewer found spec gaps = not done. Fix it with proof, or park it with a ruling — those are the only exits. |
+| "I'll fix it myself, dispatching is overhead" | Controller fixes pollute your context. Resume the implementer. |
+| "One more round will converge" | After two failed fixes the failure is structural. Adjudicate and route. |
+| "Another review would be safer" | Each review finds something new, so reviews never end. A test proves the fix. Only risky work gets a scoped re-review. |
+| "This finding is obviously wrong, I'll drop it" | Every ruling is a ledger entry. Silent discards are forbidden. |
+| "The fix was small, skip the proof" | Unproven fixes are how regressions land. Every fix names the test that fails without it. |
+| "Skip the review, the tests pass" | Tests check what the implementer thought of. The one task review checks the rest. |
 | "Ledger bookkeeping is overhead" | The ledger is what survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
 | "The implementer spawned its own reviewer — free extra assurance" | It's a duplicate seat reviewing the same diff; the task review is the gate. A worker-spawned reviewer is a defect to flag, not rigor. |

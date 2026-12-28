@@ -1,7 +1,7 @@
 {
   "name": "workflow",
   "description": "Planning, review, documentation and hand-off skills for long agent-driven work",
-  "version": "0.2.38",
+  "version": "0.2.39",
   "author": {
     "name": "claude-env maintainers"
   }

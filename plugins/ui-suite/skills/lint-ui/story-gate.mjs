@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findPlaywright, lintWidths } from './shared.mjs';
+import { addReadings, findPlaywright, lintWidths, readingsLine } from './shared.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -54,9 +54,9 @@ function storyUrl(data, theme) {
 const run = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8', timeout: 300_000 });
 
 function lintapple(url) {
-  const argv = [url, '--config', config, '--ready', ready];
-  let res = run('lintapple', argv);
-  if (res.status !== 0 && res.status !== 1) res = run('lintapple', argv);  // a timeout or crash: once more
+  const argv = [join(here, 'lint-run.mjs'), url, '--config', config, '--ready', ready];
+  let res = run(process.execPath, argv);
+  if (res.status !== 0 && res.status !== 1) res = run(process.execPath, argv);  // a timeout or crash: once more
   const out = (res.stdout || '') + (res.stderr || '');
   const m = out.match(/^(Passed|Failed): (\d+) UI findings?/m);
   if (!m || (res.status !== 0 && res.status !== 1)) return { done: false, out };
@@ -137,7 +137,7 @@ async function hoverShifts(browser, url, width) {
   }
 }
 
-let lintFindings = 0, lintChecks = 0, edgeFindings = 0, hoverFindings = 0;
+let lintFindings = 0, lintChecks = 0, edgeFindings = 0, hoverFindings = 0, readings = [0, 0, 0];
 const details = [];
 let browser;
 try {
@@ -150,6 +150,7 @@ try {
       if (!lint.done) stop(`lintapple did not finish on ${label} (${url}):\n${lint.out.trim()}`);
       lintChecks++;
       lintFindings += lint.findings;
+      readings = addReadings(readings, lint.out);
       if (lint.findings) details.push(`[${label}] lintapple:\n${lint.out.trim()}`);
       const edge = textEdges(url);
       if (!edge.done) stop(`the text-edge check did not finish on ${label} (${url}):\n${edge.out.trim()}`);
@@ -174,5 +175,5 @@ console.log(`${lintFindings ? 'Failed' : 'Passed'}: ${plural(lintFindings, 'UI f
 console.log(`Text edges: ${plural(edgeFindings, 'near-miss', 'near-misses')}`);
 console.log(`Hover shifts: ${hoverFindings}`);
 console.log(`Story: ${story}; data: ${dataSets.filter(Boolean).join(', ') || 'default'}; themes: ${themes.filter(Boolean).join(', ') || 'default'}; widths: ${widths.join(', ')} (${widthsFrom})`);
-for (const line of details) console.log(line);
+for (const line of [...readingsLine(readings), ...details]) console.log(line);
 process.exit(lintFindings || edgeFindings || hoverFindings ? 1 : 0);

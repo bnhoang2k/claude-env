@@ -8,11 +8,13 @@
 // Left edges ignore: centered and right-aligned text, text-indent, list markers,
 // svg text, and an indent that repeats (two or more blocks on each side) with no
 // icon in the gap and no nested list or quote behind it.
+// A box you can see (a fill, a border or a shadow of its own) is lined up by its own edge: text inside it is
+// fine when that edge is on the edge of the texts around it.
 // Right edges look only at text that sits at the right end of its row: text-align right,
 // or the last item of a justify-content space-between / flex-end / end row (one line,
 // and no other text inside that item). The edge is the end of the text, not the box.
 (() => {
-  const TOL = 1, MAX = 32, STACK = 48;
+  const TOL = 1, MAX = 32, STACK = 48, SEEN = 4;  // SEEN: how far a box color is from the ground, of 255
   const cs = e => getComputedStyle(e);
   const sel = e => {
     const id = e.id ? '#' + e.id : '';
@@ -150,6 +152,28 @@
     return x.left < y.right && y.left < x.right;
   };
 
+  // The box you can see that holds this text, inside C, with its edge on `edge`.
+  const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  // A color as it looks over the ground behind it, and whether anybody can tell the two apart.
+  const over = (c, ground) => { pen.fillStyle = '#fff'; pen.fillRect(0, 0, 1, 1); for (const x of [ground, c]) { pen.fillStyle = x; pen.fillRect(0, 0, 1, 1); } return [...pen.getImageData(0, 0, 1, 1).data]; };
+  const shows = (c, ground) => { const [a, b] = [over(c, ground), over(ground, ground)]; return a.some((v, i) => Math.abs(v - b[i]) >= SEEN); };
+  const clear = c => { pen.clearRect(0, 0, 1, 1); pen.fillStyle = c; pen.fillRect(0, 0, 1, 1); return pen.getImageData(0, 0, 1, 1).data[3] === 0; };
+  const behind = e => { for (let p = e.parentElement; p; p = p.parentElement) if (!clear(cs(p).backgroundColor)) return cs(p).backgroundColor; return 'rgb(255, 255, 255)'; };
+  // Computed as "<color> x y blur spread [inset], ...": a shadow with no size, or in the color behind it, draws nothing.
+  const shadowed = (value, ground) => value !== 'none' && value.split(/,(?![^(]*\))/).some(one => {
+    const [, color, lengths] = one.trim().match(/^(\S+\(.*?\)|\S+)\s+(.*)$/);
+    return /[1-9]/.test(lengths) && shows(color, ground);
+  });
+  const boxedAt = (it, C, edge, side) => {
+    for (let e = it.el; e && e !== C && e !== document.body; e = e.parentElement) {
+      const s = cs(e), line = side === 'left' ? 'borderLeft' : 'borderRight';
+      const ground = behind(e), seen = shows(s.backgroundColor, ground) || shadowed(s.boxShadow, ground)
+        || (parseFloat(s[line + 'Width']) > 0 && s[line + 'Style'] !== 'none' && shows(s[line + 'Color'], ground));
+      if (seen && Math.abs(e.getBoundingClientRect()[side] - edge) <= TOL) return true;
+    }
+    return false;
+  };
+
   // side 'left': compare left edges of stacked blocks. side 'right': compare right edges.
   const scan = (list, side) => {
     const reported = new Set(), out = [];
@@ -177,6 +201,7 @@
         // Left: the text that moved is the right-hand group, pushed by something before it.
         // Right: the text that moved is the left-hand group, pushed by something after it.
         const moved = side === 'left' ? hi : lo;
+        if (moved.items.every(x => boxedAt(x, C, edge(moved === hi ? lo : hi), side))) continue;
         const withObject = moved.items.some(x => hasObject(x, edge(moved), side));
         const nested = side === 'left'
           && hi.items.every(x => { const a = x.el.closest(SEMANTIC); return a && C.contains(a); });

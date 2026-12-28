@@ -45,8 +45,8 @@ Subagent (general-purpose):
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
-    While iterating, run the focused test for what you're changing; run the
-    full suite once before committing, not after every edit.
+    While iterating, run the focused test for what you're changing; run each
+    suite you touched once before committing. Never run the full gates.
 
     ## You Do Not Dispatch Subagents
 
@@ -121,10 +121,11 @@ Subagent (general-purpose):
 
     If the task review finds issues, you will be resumed with the findings.
     Fix them, re-run the tests that cover the amended code, and append a fix
-    report to your report file: what you changed, the covering tests you
-    ran, the command, and the output. Reviewers will not re-run tests for
-    you — your report is the test evidence. Then reply with the same short
-    status contract as your first report.
+    report to your report file: what you changed, and for each finding the
+    test that fails without your fix, the command, and the output. When a
+    test cannot show a finding (a name, a comment), quote the changed lines.
+    Most fixes get no second review — your report is the proof. Then reply
+    with the same short status contract as your first report.
 
     ## Report Format
 

@@ -15,6 +15,13 @@ Three checks on the page as it renders. The **copy pass** judges wording, which 
 
 It serves `.html` paths itself, so there is no server to start, wait for or stop. Pass every changed page and state in one run (an app's dev-server URLs, `?data=worst`). It uses `ui-policy.json` from beside the first page or the current folder, else this skill's default, and prints `Passed: ...` and `Text edges: ...` first, then each page's findings. The end-of-turn gate counts one passing run as both checks, when it names every changed page. Add `--ready '<selector>'` for a page that loads late, and `--widths` as in section 3.
 
+It settles what lintapple alone can only guess at, on the page as it is drawn (`drawn.mjs`):
+
+- **Text over a picture, canvas, 3D scene or gradient.** lintapple says "contrast could not be measured". This command compares each letter with the pixels around it, where the page opens and at up to 17 places down the page and down each panel that scrolls. The faintest letter decides. Text it cannot read (moving, covered, blurred, shadowed, in a field) stays a finding, and the reason is printed.
+- **A page that grows as a whole** (a larger font size on `<html>`) is judged by its sizes before it grew.
+
+So text over a picture needs no exception. When such a finding stays, read its reason and fix the page, or give the page a test that measures it. It does not see a color that only shows on hover, focus or a click, or a change that comes and goes between two of those places: a page that repaints its text while it scrolls needs its own test for that.
+
 The copy pass and the browser pane need a served page (the pane refuses `file://`): for loose HTML, run `python3 -m http.server 8765 & SRV=$!; <commands>; kill $SRV` in its folder, in one foreground command. For an app, use its dev server.
 
 ## 1. Copy pass (first: cuts change the layout)
@@ -35,7 +42,7 @@ The copy pass and the browser pane need a served page (the pane refuses `file://
    - `data-ui-stack` on stacks, `data-ui-actions` on button groups, `data-ui-container` on surfaces with a visible edge (border or background) that hold buttons, `data-ui-content` on text boxes, `data-ui-number` on changing numbers, `data-ui-radius` and `data-ui-radius-inner` on nested rounded surfaces.
    - Icon buttons need a linked `role="tooltip"` element (`aria-describedby` or `data-ui-tooltip`).
    - `data-ui-embed` on the root of an embedded screen of another product: a facsimile, replica or live demo of that app, set in its own type and colors on purpose. The policy's one built-in exception skips its subtree for that product's design rules (type, contrast, clipping, spacing, number alignment, control sizing, copy). Accessibility and page-level rules still run, and every skipped finding prints as suppressed. Mark only a screen that copies another product; the page's own parts never get it.
-3. Run it with `ui-check.mjs` (above), or alone: `npx -y lintapple@0.1.20 http://localhost:8765/page.html --config ui-policy.json`. Add `--ready '<selector>'` for a page that loads late. The first run downloads Chromium (about 94 MB). Tally a long run with `grep -E '^[a-z-]+ \(' | sort | uniq -c`.
+3. Run it with `ui-check.mjs` (above), or alone, without the drawn-page readings: `npx -y lintapple@0.1.20 http://localhost:8765/page.html --config ui-policy.json`. Add `--ready '<selector>'` for a page that loads late. The first run downloads Chromium (about 94 MB). Tally a long run with `grep -E '^[a-z-]+ \(' | sort | uniq -c`.
 4. Read the exit code. 0 is a pass. 1 is findings. 2 means the check did not finish, which is not a pass. Keep the first output line (`Passed: 0 UI findings ...` or `Failed: N UI findings ...`) in what the command prints. The end-of-turn check (`lint-ui-gate.py`) lets a turn end only when it sees `Passed: 0 UI findings` from a lintapple run on the changed page **and** a passing text-edge check (section 3) or `data-ui-align` marks in the changed code.
 5. Cover every changed state: empty, ui-suite:break-ui's worst-case data, menu or dialog open. A plain run does not test hover, focus or open states (the JSON says "not tested without an interaction plan"). Run a copy of the page with that state rendered, or pass `--interactions <plan.json>` (format: `src/interactions.js` in the package).
 
@@ -49,7 +56,7 @@ Fix the interface, never the policy. Do not add `exceptions` beyond the built-in
 
 ## 3. Text-edge check (required, no marks needed)
 
-It checks both edges. Left: text blocks stacked in one column whose left edges almost line up. Right: text blocks at the right end of their row (right-aligned, or the last item of a `justify-between` or `flex-end` row) whose right edges almost line up. "Almost" means more than 1px apart, at most 32px. The usual cause is an icon, dot or avatar beside the text, or padding on some items only (a ghost button with 10px padding above values that end flush right). It compares where the text ends, not the box. It ignores centered text, `text-indent`, list markers, svg text, and an indent that repeats on both sides with nothing in the gap and no nested list or quote behind it. For the right edge it also skips text that wraps to several lines, unless it is right-aligned.
+It checks both edges. Left: text blocks stacked in one column whose left edges almost line up. Right: text blocks at the right end of their row (right-aligned, or the last item of a `justify-between` or `flex-end` row) whose right edges almost line up. "Almost" means more than 1px apart, at most 32px. The usual cause is an icon, dot or avatar beside the text, or padding on some items only (a ghost button with 10px padding above values that end flush right). It compares where the text ends, not the box. It ignores centered text, `text-indent`, list markers, svg text, an indent that repeats on both sides with nothing in the gap and no nested list or quote behind it, and text inside a box you can see (a fill, border or shadow) when the box's own edge is on the shared edge. For the right edge it also skips text that wraps to several lines, unless it is right-aligned.
 
 Run it headless, from the project folder, with the page served (or an `.html` path):
 

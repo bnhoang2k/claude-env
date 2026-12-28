@@ -1,25 +1,24 @@
-"""Heavy jobs take turns, so they do not overload the Mac. This reads who has a turn and who waits.
+"""Heavy jobs share one queue, so they do not overload the Mac. This reads what runs and what waits.
 
-Three turns exist for each kind of job. A turn is taken by making a lock, and the line is a
-folder of tickets, oldest first:
-
-  <root>/claude-heavy-job.lock, -2.lock, -3.lock            graphics turns
-  <root>/claude-heavy-job-code.lock, -code-2.lock, ...      test and code turns
-  <root>/claude-heavy-queue, <root>/claude-heavy-queue-code  the lines
-
-A lock is a folder with an `owner` file, or one plain file. A ticket is named by the time its job
-began to wait, with `-x` at the end when the job needs every turn. All of them hold a process id.
-`turn.py` writes these. Sessions also write their own by hand, so reading allows for both.
-
-A script that starts jobs whenever the Mac has room, with no fixed number of turns, writes these:
+`heavy.sh` writes these files:
 
   <root>/claude-heavy-run/<pid>            a running job; holds the session's name
   <root>/claude-heavy-wait/<time>-<pid>    a waiting job, oldest first; holds "run" or "speed"
   <root>/claude-heavy-speed                a speed measurement, with `pid` and `owner` files. It
                                            holds others back, first to get a quiet Mac, then to run
 
-`read` gives the turns, for `turn.py`. `heavy` gives every heavy job of both kinds, for the page.
-Neither removes anything.
+Before it, a fixed number of turns existed for each kind of job. A speed measurement still takes
+the graphics turns, and a script written by hand can hold one, so those are read too:
+
+  <root>/claude-heavy-job.lock, -2.lock, -3.lock             graphics turns
+  <root>/claude-heavy-job-code.lock, -code-2.lock, ...       test and code turns
+  <root>/claude-heavy-queue, <root>/claude-heavy-queue-code  their lines
+
+A lock is a folder with an `owner` file, or one plain file. A ticket is named by the time its job
+began to wait, with `-x` at the end when the job needs every turn. All of them hold a process id.
+
+`read` gives the turns. `heavy` gives every heavy job of both kinds, for the page. Neither removes
+anything.
 """
 import os
 import re
@@ -92,19 +91,6 @@ def read(alive, root=ROOT):
         line.sort(key=lambda t: t["order"])
         out[kind] = {"held": held, "line": line}
     return out
-
-
-def why(place, line, held):
-    """Why the job at this place in the line has not started, as one code word."""
-    free = TURNS - len(held)
-    me = line[place]
-    if me["all"]:
-        return "needs-all"
-    if any(t["all"] for t in line[:place]):
-        return "behind-all"
-    if place < free:
-        return "free"
-    return "behind-ended" if any(h["ended"] for h in held) else "taken"
 
 
 def _names(folder):

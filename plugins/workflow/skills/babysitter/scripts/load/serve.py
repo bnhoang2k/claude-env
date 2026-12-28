@@ -296,10 +296,10 @@ class Monitor:
                 for k, ts in now.items()}
 
     def session_name(self, pid, procs):
-        """The name a waiting job gave: <script> run|speed <name> -- <command>."""
+        """The name a waiting job gave: <script> run|speed <name> [options] -- <command>."""
         argv = self.argv(pid, procs[pid])[0] if pid in procs else []
         for n, arg in enumerate(argv[:-2]):
-            if arg in ("run", "speed") and argv[n + 2] == "--":
+            if arg in ("run", "speed") and "--" in argv[n + 2:]:
                 return argv[n + 1]
         return ""
 
